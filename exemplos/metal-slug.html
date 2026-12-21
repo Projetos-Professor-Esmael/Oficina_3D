@@ -1,130 +1,230 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Exemplo — Personagem Oficina3D dentro de um jogo estilo Metal Slug</title>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Metal Slug — mundo com câmera livre (Oficina3D)</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#9fc7e8;font-family:system-ui,sans-serif}
-#scene{position:fixed;inset:0;touch-action:none}
-#hud{position:fixed;left:12px;top:12px;z-index:5;background:#ffffffdd;border-radius:14px;padding:10px 14px;color:#17365d;font-weight:800;font-size:14px}
-#buttons{position:fixed;right:12px;bottom:14px;z-index:5;display:flex;gap:8px}
-button{border:0;border-radius:50%;width:64px;height:64px;font-size:24px;color:#fff;background:linear-gradient(180deg,#ff7a5c,#e83a1f);box-shadow:0 4px 0 #a32412}
-</style>
-</head>
-<body>
-<canvas id="scene"></canvas>
-<div id="hud">◀ ▶ mover &nbsp;·&nbsp; Espaço pular &nbsp;·&nbsp; F atirar<br>Herói e inimigos criados pela biblioteca Oficina3D</div>
-<div id="buttons"><button id="jumpBtn">⬆️</button><button id="fireBtn">🔥</button></div>
+ html,body{margin:0;height:100%;overflow:hidden;background:#9fc7e8;font-family:system-ui}
+ #c{width:100%;height:100%;display:block;touch-action:none}
+ #hud{position:fixed;top:10px;left:10px;background:rgba(10,25,40,.72);color:#fff;
+  padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.5;max-width:78vw}
+ #mira{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;
+  font-size:26px;text-shadow:0 0 6px #000;pointer-events:none}
+ #botoes{position:fixed;right:14px;bottom:18px;display:flex;gap:10px}
+ #botoes button{width:64px;height:64px;border-radius:50%;border:0;font-size:26px;
+  background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+ #analogico{position:fixed;left:18px;bottom:18px;width:118px;height:118px;border-radius:50%;
+  background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6);touch-action:none}
+ #bola{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;
+  background:rgba(255,255,255,.9)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud">🎮 <b>Metal Slug — mundo aberto</b><br>
+Arraste na tela: girar a câmera ao redor (estilo Black/Oficina)<br>
+WASD ou analógico: andar para qualquer lado · Shift: correr<br>
+Espaço: pular · F ou 🔫: atirar · <span id="placar">Zumbis: 10</span></div>
+<div id="mira">＋</div>
+<div id="analogico"><div id="bola"></div></div>
+<div id="botoes"><button id="pular">⬆️</button><button id="atirar">🔫</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
-// Exemplo de reaproveitamento: o jogo só decide controles e regras;
-// personagem, esqueleto e animação vêm da biblioteca Oficina3D.
-const canvas = document.getElementById('scene');
-const renderer = Oficina3D.prepararRenderizador(canvas);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fc7e8);
-scene.fog = new THREE.Fog(0x9fc7e8, 24, 70);
-const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, .1, 160);
-Oficina3D.iluminarCena(scene);
-function caixa(w,h,d,cor,x,y,z){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-    new THREE.MeshStandardMaterial({color:cor,roughness:.85}));
-  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
-}
-caixa(90,1,16,0x77a86b,0,-.55,0);
-caixa(90,.1,5,0x46515e,0,.02,0);
-for(let i=0;i<16;i++) caixa(2.4,3+(i%4),2.4,[0xb5493f,0x3565a8,0xd98a2b,0x2f7d6b][i%4],-34+i*4.6,1.5,-6.5);
-for(let i=0;i<10;i++) caixa(1.1,1.1,1.1,0x9a6b3f,-26+i*6,.55,2.6);
+const canvas=document.getElementById('c');
+const renderer=Oficina3D.prepararRenderizador(canvas);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fc7e8);
+scene.fog=new THREE.Fog(0x9fc7e8,45,110);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+Oficina3D.iluminarCena(scene,new THREE.Vector3());
 
-const heroi = Oficina3D.criarPersonagem({ estilo:'neon', roupa:0x14181f, calca:0x14181f, detalhe:0x39ff6a });
-heroi.grupo.position.set(-6,0,0); heroi.grupo.rotation.y = Math.PI/2;
+// mundo: chão, ruas cruzadas, prédios dos dois lados, árvores e caixas
+const chao=new THREE.Mesh(new THREE.PlaneGeometry(140,140),
+  new THREE.MeshStandardMaterial({color:0x7d9b6a,roughness:1}));
+chao.rotation.x=-Math.PI/2;chao.receiveShadow=true;scene.add(chao);
+function rua(w,d,x,z){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
+    new THREE.MeshStandardMaterial({color:0x3c4148,roughness:.9}));
+  m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);m.receiveShadow=true;scene.add(m);
+  const faixa=new THREE.Mesh(new THREE.PlaneGeometry(w===9?.25:w,d===9?.25:d),
+    new THREE.MeshBasicMaterial({color:0xf2d13c}));
+  faixa.rotation.x=-Math.PI/2;faixa.position.set(x,.035,z);scene.add(faixa);
+}
+rua(9,140,0,0);rua(140,9,0,0);rua(9,140,-34,0);rua(9,140,34,0);
+rua(140,9,0,-34);rua(140,9,0,34);
+const coresPredio=[0xc9b8a3,0xa8bfd4,0xd4a8a8,0xb5c9a8,0xe0d3ae];
+for(let i=0;i<34;i++){
+  const angulo=i/34*Math.PI*2,dist=26+((i*37)%38);
+  const x=Math.cos(angulo)*dist,z=Math.sin(angulo)*dist;
+  if(Math.abs(x)<9||Math.abs(z)<9)continue;
+  const h=6+((i*53)%16),w=6+((i*29)%6);
+  const predio=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),
+    new THREE.MeshStandardMaterial({color:coresPredio[i%5],roughness:.85}));
+  predio.position.set(x,h/2,z);predio.castShadow=predio.receiveShadow=true;scene.add(predio);
+  const telhado=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.4,w+.4),
+    new THREE.MeshStandardMaterial({color:0x5a4a42,roughness:.9}));
+  telhado.position.set(x,h+.2,z);telhado.castShadow=true;scene.add(telhado);
+  for(let j=0;j<8;j++){
+    const janela=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.1),
+      new THREE.MeshBasicMaterial({color:0xfff2b0}));
+    janela.position.set(x-w/2+1+(j%3)*2,2+Math.floor(j/3)*2.4,z+w/2+.03);
+    scene.add(janela);
+  }
+}
+for(let i=0;i<26;i++){
+  const x=((i*47)%110)-55,z=((i*31)%110)-55;
+  if(Math.abs(x)<7||Math.abs(z)<7)continue;
+  const tronco=new THREE.Mesh(new THREE.CylinderGeometry(.18,.26,1.6,10),
+    new THREE.MeshStandardMaterial({color:0x6b4a2f,roughness:1}));
+  tronco.position.set(x,.8,z);tronco.castShadow=true;scene.add(tronco);
+  const copa=new THREE.Mesh(new THREE.SphereGeometry(1.35,20,16),
+    new THREE.MeshStandardMaterial({color:0x3f7d4e,roughness:.95}));
+  copa.position.set(x,2.6,z);copa.castShadow=true;scene.add(copa);
+}
+
+// herói Professor e os 10 zumbis da Oficina
+const heroi=Oficina3D.criarPersonagem({estilo:'professor'});
 scene.add(heroi.grupo);
-const inimigos = [];
-for (let i=0;i<4;i++){
-  const inimigo = Oficina3D.criarPersonagem({
-    estilo: i%2 ? 'robo' : 'soldado',
-    roupa: [0x8a3324,0x5b4a8a,0x74622a,0x33475b][i],
-    calca: 0x3a3f4a, detalhe: 0xffc93c
-  });
-  inimigo.grupo.position.set(4+i*6,0,(i%2?1.4:-1.4));
-  inimigo.grupo.rotation.y = -Math.PI/2;
-  scene.add(inimigo.grupo);
-  inimigos.push({ personagem:inimigo, vida:3, fase:Math.random()*6 });
-}
-const tiros = [];
-const teclas = {};
-let velocidadeY = 0, noChao = true, atirandoAte = 0, tempo = 0;
-addEventListener('keydown', e => { teclas[e.code]=true;
-  if(e.code==='Space'){e.preventDefault();pular();}
-  if(e.code==='KeyF') atirar();
+const variacoes=[
+ {roupa:0x1f6b3a,calca:0x51665e,cabelo:0xd93a12,saia:true,sapato:0x51665e},
+ {roupa:0x7a4a52,calca:0x33566b,cabelo:0x1c1c1c,saia:false,sapato:0x6b3a2a},
+ {roupa:0x27354f,calca:0xd9431f,cabelo:0x6b3a22,saia:false,sapato:0x1c1c1c},
+ {roupa:0x1c1c1c,calca:0x3a7bd5,cabelo:0xf2d13c,saia:false,sapato:0xd9431f},
+ {roupa:0x6b7a7d,calca:0x2e3a42,cabelo:0xd8d8d8,saia:false,sapato:0x2e3a42},
+ {roupa:0x5aa9e6,calca:0xb08a5e,cabelo:0xe08a3c,saia:false,sapato:0x33566b},
+ {roupa:0xf2d13c,calca:0x27354f,cabelo:0x1c1c1c,saia:true,sapato:0x7a4a52},
+ {roupa:0x5e4a63,calca:0x5e4a63,cabelo:0x6b3a22,saia:true,sapato:0xd93a12},
+ {roupa:0x3a7d6b,calca:0x3a7d6b,cabelo:0xf2d13c,saia:true,sapato:0x51665e},
+ {roupa:0xa8d8ea,calca:0xa8d8ea,cabelo:0x6b3a22,saia:true,sapato:0x5aa9e6}];
+const zumbis=variacoes.map((v,i)=>{
+  const z=Oficina3D.criarPersonagem(Object.assign({estilo:'zumbi',variacao:i,pele:0x8fd61f},v));
+  const angulo=i/10*Math.PI*2;
+  z.grupo.position.set(Math.cos(angulo)*17,0,Math.sin(angulo)*17);
+  scene.add(z.grupo);
+  return {p:z,vida:3,velocidade:1.15+(i%4)*.22};
 });
-addEventListener('keyup', e => teclas[e.code]=false);
-function pular(){ if(noChao){ velocidadeY=5.6; noChao=false; } }
-function atirar(){
-  atirandoAte = tempo + .35;
-  const tiro = new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),
-    new THREE.MeshBasicMaterial({color:0xffd34e}));
-  tiro.position.copy(heroi.grupo.position).add(new THREE.Vector3(.75,1.55,0));
-  scene.add(tiro); tiros.push(tiro);
-}
-document.getElementById('jumpBtn').onclick = pular;
-document.getElementById('fireBtn').onclick = atirar;
-let toqueX = null;
-canvas.addEventListener('pointerdown', e => toqueX = e.clientX);
-canvas.addEventListener('pointermove', e => { if(toqueX!==null) heroi.grupo.position.x += (e.clientX-toqueX)*.012, toqueX=e.clientX; });
-canvas.addEventListener('pointerup', () => toqueX = null);
+// caminhão basculante estacionado no mundo
+const caminhao=Oficina3D.criarCaminhaoBasculante();
+caminhao.grupo.position.set(9,0,-13);caminhao.grupo.rotation.y=.45;
+scene.add(caminhao.grupo);
 
-const relogio = new THREE.Clock();
-function animar(){
-  requestAnimationFrame(animar);
-  const dt = Math.min(relogio.getDelta(), .05); tempo += dt;
-  const mover = (teclas.ArrowRight||teclas.KeyD?1:0) - (teclas.ArrowLeft||teclas.KeyA?1:0);
-  heroi.grupo.position.x = Math.max(-30, Math.min(34, heroi.grupo.position.x + mover*5.4*dt));
-  if (mover) heroi.grupo.rotation.y = mover > 0 ? Math.PI/2 : -Math.PI/2;
-  if (!noChao){
-    velocidadeY -= 13.5*dt;
-    heroi.grupo.position.y += velocidadeY*dt;
-    if (heroi.grupo.position.y <= 0){ heroi.grupo.position.y=0; noChao=true; velocidadeY=0; }
+// câmera livre estilo Black/Oficina: arrastar gira ao redor do herói
+let yaw=.6,pitch=.32,distancia=8.5,arrastando=false,ultimoX=0,ultimoY=0;
+canvas.addEventListener('pointerdown',e=>{arrastando=true;ultimoX=e.clientX;ultimoY=e.clientY;});
+addEventListener('pointerup',()=>arrastando=false);
+addEventListener('pointermove',e=>{
+  if(!arrastando)return;
+  yaw-=(e.clientX-ultimoX)*.006;
+  pitch=Math.max(.05,Math.min(1.25,pitch+(e.clientY-ultimoY)*.005));
+  ultimoX=e.clientX;ultimoY=e.clientY;
+});
+addEventListener('wheel',e=>{distancia=Math.max(4,Math.min(15,distancia+e.deltaY*.01));});
+
+const teclas={};
+addEventListener('keydown',e=>{teclas[e.code]=true;
+  if(e.code==='Space')pular(); if(e.code==='KeyF')atirar();});
+addEventListener('keyup',e=>teclas[e.code]=false);
+let analogico={x:0,y:0};
+const base=document.getElementById('analogico'),bola=document.getElementById('bola');
+let tocandoAnalogico=false;
+base.addEventListener('pointerdown',e=>{tocandoAnalogico=true;moverAnalogico(e);});
+addEventListener('pointermove',e=>{if(tocandoAnalogico)moverAnalogico(e);});
+addEventListener('pointerup',()=>{tocandoAnalogico=false;analogico={x:0,y:0};
+  bola.style.left='34px';bola.style.top='34px';});
+function moverAnalogico(e){
+  const r=base.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  const limite=42,comprimento=Math.hypot(dx,dy)||1;
+  if(comprimento>limite){dx*=limite/comprimento;dy*=limite/comprimento;}
+  analogico={x:dx/limite,y:dy/limite};
+  bola.style.left=(34+dx)+'px';bola.style.top=(34+dy)+'px';
+}
+let vy=0,noChao=true;
+function pular(){if(noChao){vy=6.2;noChao=false;}}
+document.getElementById('pular').onclick=pular;
+const tiros=[];
+function atirar(){
+  const direcao=new THREE.Vector3();
+  camera.getWorldDirection(direcao);
+  const tiro=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),
+    new THREE.MeshBasicMaterial({color:0xffe45e}));
+  tiro.position.copy(heroi.grupo.position).add(new THREE.Vector3(0,1.55,0))
+    .add(direcao.clone().multiplyScalar(.6));
+  scene.add(tiro);
+  tiros.push({m:tiro,v:direcao.multiplyScalar(34),tempo:0});
+  heroi.animador.definirAcao('mirar');
+}
+document.getElementById('atirar').onclick=atirar;
+
+function redimensionar(){
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+}
+addEventListener('resize',redimensionar);redimensionar();
+
+let anterior=performance.now();
+function quadro(agora){
+  requestAnimationFrame(quadro);
+  const dt=Math.min(.05,(agora-anterior)/1000);anterior=agora;
+  // movimento relativo à câmera: frente é para onde a câmera olha
+  let frente=(teclas.KeyW||teclas.ArrowUp?1:0)-(teclas.KeyS||teclas.ArrowDown?1:0)-analogico.y;
+  let lado=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+analogico.x;
+  const correndo=teclas.ShiftLeft||teclas.ShiftRight||Math.hypot(analogico.x,analogico.y)>.92;
+  const velocidadeBase=correndo?7.4:4.3;
+  const comprimento=Math.hypot(frente,lado);
+  let velocidade=0;
+  if(comprimento>.08){
+    frente/=Math.max(1,comprimento);lado/=Math.max(1,comprimento);
+    const dirFrente=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+    const dirLado=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const movimento=dirFrente.multiplyScalar(frente).add(dirLado.multiplyScalar(lado));
+    velocidade=velocidadeBase*Math.min(1,comprimento);
+    heroi.grupo.position.addScaledVector(movimento.normalize(),velocidade*dt);
+    heroi.grupo.position.x=Math.max(-62,Math.min(62,heroi.grupo.position.x));
+    heroi.grupo.position.z=Math.max(-62,Math.min(62,heroi.grupo.position.z));
+    heroi.grupo.rotation.y=Math.atan2(movimento.x,movimento.z);
   }
-  heroi.animador.atualizar(dt, {
-    velocidade: Math.abs(mover)*5.4,
-    acao: tempo < atirandoAte ? 'mirar' : undefined,
-    noChao, velocidadeVertical: velocidadeY
-  });
-  for (const item of inimigos){
-    if (!item.personagem.grupo.visible) continue;
-    const alvo = heroi.grupo.position.x;
-    const atual = item.personagem.grupo.position.x;
-    const passo = Math.sign(alvo-atual) * Math.min(Math.abs(alvo-atual), 1.5*dt);
-    item.personagem.grupo.position.x += passo;
-    item.personagem.grupo.rotation.y = alvo >= atual ? Math.PI/2 : -Math.PI/2;
-    item.personagem.animador.atualizar(dt, { velocidade: Math.abs(passo)/Math.max(dt,.001) });
+  if(!noChao||vy!==0){
+    vy-=16*dt;heroi.grupo.position.y+=vy*dt;
+    if(heroi.grupo.position.y<=0){heroi.grupo.position.y=0;vy=0;noChao=true;}
   }
-  for (let i=tiros.length-1;i>=0;i--){
-    tiros[i].position.x += 22*dt;
-    let acertou = false;
-    for (const item of inimigos){
-      if (!item.personagem.grupo.visible) continue;
-      if (tiros[i].position.distanceTo(
-          item.personagem.grupo.position.clone().add(new THREE.Vector3(0,1.3,0))) < .85){
-        item.vida--; acertou = true;
-        if (item.vida <= 0) item.personagem.grupo.visible = false;
+  heroi.animador.atualizar(dt,{velocidade,noChao,velocidadeVertical:vy});
+  // zumbis perseguem o herói pelo mundo
+  let vivos=0;
+  for(const z of zumbis){
+    if(z.vida<=0)continue;
+    vivos++;
+    const delta=heroi.grupo.position.clone().sub(z.p.grupo.position);delta.y=0;
+    const distanciaZumbi=delta.length();
+    if(distanciaZumbi>1.35){
+      z.p.grupo.position.addScaledVector(delta.normalize(),z.velocidade*dt);
+      z.p.grupo.rotation.y=Math.atan2(delta.x,delta.z);
+      z.p.animador.atualizar(dt,{velocidade:z.velocidade,noChao:true});
+    }else{
+      z.p.animador.atualizar(dt,{velocidade:0,acao:'acenar',noChao:true});
+    }
+  }
+  document.getElementById('placar').textContent='Zumbis: '+vivos;
+  for(let i=tiros.length-1;i>=0;i--){
+    const tiro=tiros[i];tiro.tempo+=dt;
+    tiro.m.position.addScaledVector(tiro.v,dt);
+    let acertou=false;
+    for(const z of zumbis){
+      if(z.vida>0&&tiro.m.position.distanceTo(
+          z.p.grupo.position.clone().add(new THREE.Vector3(0,1.35,0)))<.95){
+        z.vida--;acertou=true;
+        if(z.vida<=0)z.p.grupo.rotation.x=-Math.PI/2;
         break;
       }
     }
-    if (acertou || tiros[i].position.x > 44){ scene.remove(tiros[i]); tiros.splice(i,1); }
+    if(acertou||tiro.tempo>1.6){scene.remove(tiro.m);tiros.splice(i,1);}
   }
-  camera.position.set(heroi.grupo.position.x, 3.1, 10.5);
-  camera.lookAt(heroi.grupo.position.x, 1.5, 0);
-  renderer.render(scene, camera);
+  // câmera sobre o ombro, livre ao redor, olhando para o herói
+  const alvo=heroi.grupo.position.clone().add(new THREE.Vector3(0,1.75,0));
+  camera.position.set(
+    alvo.x+Math.sin(yaw)*Math.cos(pitch)*distancia,
+    alvo.y+Math.sin(pitch)*distancia,
+    alvo.z+Math.cos(yaw)*Math.cos(pitch)*distancia);
+  camera.lookAt(alvo.x-Math.sin(yaw)*2.2,alvo.y-.15,alvo.z-Math.cos(yaw)*2.2);
+  renderer.render(scene,camera);
 }
-addEventListener('resize', () => {
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-animar();
-</script>
-</body>
-</html>
+requestAnimationFrame(quadro);
+</script></body></html>
