@@ -48,6 +48,16 @@
   #hud{max-width:46vw;font-size:12px;padding:7px 10px}
   #navegacao{top:calc(64px + env(safe-area-inset-top));font-size:12px}
  }
+ #carregando{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#123a6b,#02030d 72%);
+  color:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:18px;font-family:Arial,sans-serif;text-align:center;padding:24px}
+ #carregando h1{font-size:clamp(24px,6vw,44px);margin:0}
+ #barraFundo{width:min(520px,86vw);height:24px;background:rgba(255,255,255,.16);
+  border-radius:999px;overflow:hidden;border:2px solid rgba(255,255,255,.35)}
+ #barra{height:100%;width:0%;background:linear-gradient(90deg,#37d67a,#ffd93c,#ff8a2a);
+  border-radius:999px;transition:width .25s}
+ #percentual{font-size:30px;font-weight:bold}
+ #etapa{opacity:.85;min-height:22px}
  #navegacao{position:fixed;top:calc(96px + env(safe-area-inset-top));left:50%;
   transform:translateX(-50%);background:rgba(8,18,38,.82);color:#fff;
   padding:8px 14px;border-radius:999px;font-size:14px;z-index:6;display:none;
@@ -68,12 +78,16 @@
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
+<div id="carregando"><h1>🌌 Carregando ecossistema...</h1>
+<div id="barraFundo"><div id="barra"></div></div>
+<div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
+<div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
 <div id="navegacao"></div><div id="agua"></div><div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
 <div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button></div>
@@ -557,6 +571,16 @@ const fumacaFoguete=new THREE.Mesh(new THREE.SphereGeometry(3.2,20,16),
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
 fumacaFoguete.position.y=.6;fumacaFoguete.scale.y=.45;fumacaFoguete.visible=false;
 fogueteGrupo.add(fumacaFoguete);
+const propulsoresFoguete=[];
+for(const [x,z] of [[-2,0],[2,0],[0,-2],[0,2]]){
+  const chamaDiagonal=new THREE.Mesh(new THREE.ConeGeometry(.42,2.6,16),
+    new THREE.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.96}));
+  chamaDiagonal.position.set(x,15.8,z);
+  chamaDiagonal.rotation.z=x?-Math.sign(x)*Math.PI/2:0;
+  chamaDiagonal.rotation.x=z?Math.sign(z)*Math.PI/2:0;
+  chamaDiagonal.visible=false;fogueteGrupo.add(chamaDiagonal);
+  propulsoresFoguete.push(chamaDiagonal);
+}
 fogueteGrupo.position.set(baseX,1.1,baseZ);scene.add(fogueteGrupo);
 veiculos.push({obj:{grupo:fogueteGrupo,girarRodas:function(){}},nome:'foguete',
   maxima:60,aceleracao:20,raio:6,angulo:0,velocidade:0,foguete:true,vyFoguete:0});
@@ -578,6 +602,51 @@ for(const corpo of corposCelestes){
   }
   corpo.posicaoAnterior=corpo.grupo.position.clone();
 }
+const estacaoEspacial=new THREE.Group();
+const moduloEstacao=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,12,20),
+  new THREE.MeshStandardMaterial({color:0xe8e6df,roughness:.4,metalness:.5}));
+moduloEstacao.rotation.z=Math.PI/2;estacaoEspacial.add(moduloEstacao);
+for(const ladoPainel of [-1,1]){
+  const painel=new THREE.Mesh(new THREE.BoxGeometry(13,.18,4.4),
+    new THREE.MeshStandardMaterial({color:0x2456c8,roughness:.3,metalness:.4}));
+  painel.position.set(ladoPainel*10,0,0);estacaoEspacial.add(painel);
+  const mastro=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,7,10),
+    new THREE.MeshStandardMaterial({color:0xb8bec6,metalness:.7,roughness:.4}));
+  mastro.rotation.z=Math.PI/2;mastro.position.set(ladoPainel*4.5,0,0);
+  estacaoEspacial.add(mastro);
+}
+const cupulaEstacao=new THREE.Mesh(new THREE.SphereGeometry(1.7,22,16),
+  new THREE.MeshStandardMaterial({color:0x9fd8f2,roughness:.15,metalness:.3}));
+cupulaEstacao.position.y=1.7;estacaoEspacial.add(cupulaEstacao);
+const rotuloEstacao=rotuloCeleste('Estação Espacial Internacional',64);
+rotuloEstacao.position.y=9;estacaoEspacial.add(rotuloEstacao);
+rotulosCelestes.push(rotuloEstacao);
+scene.add(estacaoEspacial);
+let anguloEstacao=2.2;
+const cometas=[];
+function lancarCometa(){
+  const grupoCometa=new THREE.Group();
+  const nucleo=new THREE.Mesh(new THREE.SphereGeometry(2.4,18,14),
+    new THREE.MeshStandardMaterial({color:0xbfe8ff,roughness:.4,emissive:0x2a6fa8}));
+  grupoCometa.add(nucleo);
+  const cauda=new THREE.Mesh(new THREE.ConeGeometry(2.1,26,18),
+    new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.55}));
+  cauda.position.y=14;grupoCometa.add(cauda);
+  const angulo=Math.random()*Math.PI*2;
+  grupoCometa.position.set(Math.cos(angulo)*900,500+Math.random()*700,
+    Math.sin(angulo)*900);
+  const alvoCometa=corposCelestes[Math.floor(Math.random()*corposCelestes.length)];
+  const velocidadeCometa=alvoCometa.grupo.position.clone()
+    .sub(grupoCometa.position).normalize().multiplyScalar(55+Math.random()*35);
+  grupoCometa.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+    velocidadeCometa.clone().negate().normalize());
+  scene.add(grupoCometa);
+  cometas.push({grupo:grupoCometa,velocidade:velocidadeCometa});
+}
+for(let i=0;i<3;i++)lancarCometa();
+const meteoros=[];
+let proximaTempestade=performance.now()+45000;
+let tempestadeSolarAte=0;
 let corpoPousado=null,corpoPousadoFoguete=null;
 const vetorCima=new THREE.Vector3(0,1,0);
 const normalPouso=new THREE.Vector3(0,1,0); // 'cima' do local de pouso
@@ -944,6 +1013,31 @@ addEventListener('orientationchange',()=>{
   if(innerWidth>innerHeight)definirHud(true);
 });
 
+let jogoComecou=false;
+(function carregarEcossistema(){
+  const etapas=['Preparando San Andreas...','Acendendo o Sol...',
+    'Colocando os planetas em órbita...','Soltando os animais...',
+    'Enchendo o mar...','Lançando cometas...','Ligando a estação espacial...',
+    'Ecossistema pronto!'];
+  const inicio=performance.now(),duracao=30000;
+  const tela=document.getElementById('carregando');
+  function terminar(){
+    if(jogoComecou)return;jogoComecou=true;
+    tela.style.display='none';
+  }
+  tela.addEventListener('pointerdown',terminar);
+  (function passo(){
+    if(jogoComecou)return;
+    const fracao=Math.min(1,(performance.now()-inicio)/duracao);
+    const percentual=Math.floor(fracao*100);
+    document.getElementById('barra').style.width=percentual+'%';
+    document.getElementById('percentual').textContent=percentual+'%';
+    document.getElementById('etapa').textContent=
+      etapas[Math.min(etapas.length-1,Math.floor(fracao*etapas.length))];
+    if(fracao>=1){terminar();return;}
+    requestAnimationFrame(passo);
+  })();
+})();
 let anterior=performance.now();
 function quadro(agora){
   requestAnimationFrame(quadro);
@@ -974,6 +1068,73 @@ function quadro(agora){
         .sub(corpo.posicaoAnterior));
   }
   terraGrupo.rotation.y+=dt*.006;
+  anguloEstacao+=dt*.012;
+  estacaoEspacial.position.set(Math.cos(anguloEstacao)*210,255,
+    Math.sin(anguloEstacao)*210);
+  estacaoEspacial.rotation.y=-anguloEstacao;
+  for(let i=cometas.length-1;i>=0;i--){
+    const cometa=cometas[i];
+    cometa.grupo.position.addScaledVector(cometa.velocidade,dt);
+    let explodiu=false;
+    for(const corpo of corposCelestes)
+      if(cometa.grupo.position.distanceTo(corpo.grupo.position)<corpo.raio+2)
+        explodiu=true;
+    if(cometa.grupo.position.distanceTo(heroi.grupo.position)<4){
+      explodiu=true;vida-=35;atualizarStatus();
+    }
+    if(explodiu||cometa.grupo.position.length()>2600){
+      if(explodiu)efeitoImpacto(cometa.grupo.position.clone(),0x9fd8ff);
+      scene.remove(cometa.grupo);cometas.splice(i,1);lancarCometa();
+    }
+  }
+  if(agora>proximaTempestade){
+    proximaTempestade=agora+70000+Math.random()*50000;
+    if(Math.random()<.5){
+      tempestadeSolarAte=agora+14000;
+      const placarTempestade=document.getElementById('placar');
+      if(placarTempestade)placarTempestade.textContent='☀️ Tempestade solar!';
+    }else{
+      for(let i=0;i<26;i++){
+        const meteoro=new THREE.Mesh(new THREE.SphereGeometry(.8+Math.random(),10,8),
+          new THREE.MeshBasicMaterial({color:0xffb36b}));
+        meteoro.position.copy(heroi.grupo.position).add(new THREE.Vector3(
+          (Math.random()-.5)*260,180+Math.random()*160,(Math.random()-.5)*260));
+        scene.add(meteoro);
+        meteoros.push({m:meteoro,v:new THREE.Vector3(
+          (Math.random()-.5)*36,-55-Math.random()*30,(Math.random()-.5)*36)});
+      }
+      const placarMeteoro=document.getElementById('placar');
+      if(placarMeteoro)placarMeteoro.textContent='☄️ Tempestade de meteoros!';
+    }
+  }
+  if(agora<tempestadeSolarAte){
+    coroa.scale.setScalar(1.25+Math.sin(agora*.01)*.16);
+    luzSolForte.intensity=4.2;
+    if(heroi.grupo.position.y>130&&Math.random()<dt*.25){
+      vida-=3;atualizarStatus();
+    }
+  }else{coroa.scale.setScalar(1);luzSolForte.intensity=2.6;}
+  for(let i=meteoros.length-1;i>=0;i--){
+    const meteoro=meteoros[i];
+    meteoro.m.position.addScaledVector(meteoro.v,dt);
+    if(meteoro.m.position.distanceTo(heroi.grupo.position)<3){
+      vida-=22;atualizarStatus();efeitoImpacto(meteoro.m.position.clone(),0xff8a2a);
+      scene.remove(meteoro.m);meteoros.splice(i,1);continue;
+    }
+    if(meteoro.m.position.y<-20){scene.remove(meteoro.m);meteoros.splice(i,1);}
+  }
+  // perto do Sol, queima e explode
+  const distanciaSol=heroi.grupo.position.distanceTo(sol.position);
+  if(distanciaSol<150){
+    vida-=dt*(distanciaSol<105?260:55);atualizarStatus();
+    if(vida<=0){
+      efeitoImpacto(heroi.grupo.position.clone(),0xff8a2a);
+      vida=100;moedas=Math.max(0,moedas-10);
+      heroi.grupo.position.set(7.5,0,7.5);
+      velocidadeEspacial.set(0,0,0);veiculoAtual=null;
+      heroi.grupo.visible=true;atualizarStatus();
+    }
+  }
   const comprimento=Math.hypot(frente,lado);
   let velocidade=0;
   if(veiculoAtual&&veiculoAtual.foguete){
@@ -983,6 +1144,12 @@ function quadro(agora){
     const noEspacoF=posF.y>130;
     // empuxo ao longo do eixo do foguete: decola para fora da superfície
     // mesmo pousado de lado ou embaixo de um planeta
+    if(noEspacoF&&!corpoPousadoFoguete){
+      const direcaoMira=new THREE.Vector3();camera.getWorldDirection(direcaoMira);
+      const orientacaoMira=new THREE.Quaternion()
+        .setFromUnitVectors(new THREE.Vector3(0,1,0),direcaoMira.normalize());
+      v.obj.grupo.quaternion.slerp(orientacaoMira,Math.min(1,dt*2.6));
+    }
     const cimaFoguete=new THREE.Vector3(0,1,0).applyQuaternion(v.obj.grupo.quaternion);
     const turboFoguete=segurandoTurbo||teclas.ShiftLeft||teclas.ShiftRight;
     if(empuxo||turboFoguete){
@@ -1047,6 +1214,8 @@ function quadro(agora){
       v.obj.grupo.rotation.x=frente*.16;
     }
     chamaFoguete.visible=empuxo>0||segurandoTurbo;
+    propulsoresFoguete.forEach(c=>c.visible=
+      noEspacoF&&comprimento>.08&&!corpoPousadoFoguete);
     if(empuxo||segurandoTurbo)
       chamaFoguete.scale.set(segurandoTurbo?2.2:1,
         (segurandoTurbo?3.2:1)+Math.sin(agora*.05)*.3,segurandoTurbo?2.2:1);
@@ -1137,7 +1306,7 @@ function quadro(agora){
     const movimentoP=dirFrenteP.normalize().multiplyScalar(frente)
       .add(dirLadoP.normalize().multiplyScalar(lado));
     velocidade=(comprimento>.92?7.4:4.3)*Math.min(1,comprimento);
-    voando=false;
+    voando=false;mochilaCostas.visible=true;
     propulsoresLaterais.forEach(c=>c.visible=false);
     if(movimentoP.lengthSq()>.001){
       heroi.grupo.position.addScaledVector(movimentoP.normalize(),velocidade*dt);
