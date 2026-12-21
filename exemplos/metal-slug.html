@@ -82,7 +82,7 @@ const renderer=Oficina3D.prepararRenderizador(canvas);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fc7e8);
 scene.fog=new THREE.Fog(0x9fc7e8,45,110);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.25,6000);
 Oficina3D.iluminarCena(scene);
 
 // mundo: 100 quarteirões (10 x 10) com cidade, deserto, floresta, mar e ilha
@@ -612,11 +612,12 @@ function atualizarStatus(){
 
 // câmera livre estilo Black/Oficina: arrastar gira ao redor do herói
 let yaw=.6,pitch=.32,distancia=8.5,dedoCamera=null,ultimoX=0,ultimoY=0;
-let cameraVeiculo=0; // 0 perto, 1 longe, 2 cabine (inspiração GTA)
+let cameraVeiculo=0,placarCameraAte=0; // 0 perto, 1 longe, 2 cabine (inspiração GTA)
 const nomesCamera=['📷 Câmera perto','📷 Câmera longe','📷 Câmera cabine'];
 function trocarCamera(){
   cameraVeiculo=(cameraVeiculo+1)%3;
   const hudTexto=document.getElementById('placar');
+  placarCameraAte=Date.now()+2500;
   if(hudTexto)hudTexto.textContent=nomesCamera[cameraVeiculo];
 }
 canvas.addEventListener('pointerdown',e=>{
@@ -693,7 +694,7 @@ function entrarOuSair(){
     heroi.grupo.visible=true;
     heroi.grupo.position.copy(veiculoAtual.obj.grupo.position)
       .add(new THREE.Vector3(2.4,0,2.4));
-    veiculoAtual=null;atualizarStatus();return;
+    veiculoAtual=null;vy=0;noChao=false;atualizarStatus();return;
   }
   let maisPerto=null,menor=999;
   for(const veiculo of veiculos){
@@ -821,14 +822,14 @@ function quadro(agora){
   let velocidade=0;
   if(veiculoAtual&&veiculoAtual.foguete){
     const v=veiculoAtual,posF=v.obj.grupo.position;
-    const empuxo=(segurandoPulo||teclas.Space||frente>.25)?1:0;
+    const empuxo=(segurandoPulo||teclas.Space)?1:0;
     const gravidadeF=posF.y>130?1.2:9.5;
     v.vyFoguete+=(empuxo*(26+Math.min(70,posF.y*.09))-gravidadeF)*dt;
     v.vyFoguete=Math.max(-26,Math.min(88,v.vyFoguete));
     posF.y+=v.vyFoguete*dt;
     const velocidadeHorizontal=posF.y>130?52:11;
-    posF.x+=(Math.cos(yaw)*lado-Math.sin(yaw)*Math.max(0,frente)*.35)*velocidadeHorizontal*dt;
-    posF.z+=(-Math.sin(yaw)*lado-Math.cos(yaw)*Math.max(0,frente)*.35)*velocidadeHorizontal*dt;
+    posF.x+=(Math.cos(yaw)*lado-Math.sin(yaw)*frente)*velocidadeHorizontal*dt;
+    posF.z+=(-Math.sin(yaw)*lado-Math.cos(yaw)*frente)*velocidadeHorizontal*dt;
     let soloF=alturaTerreno(posF.x,posF.z);
     for(const corpo of corposCelestes){
       const dx=posF.x-corpo.grupo.position.x,dz=posF.z-corpo.grupo.position.z;
@@ -961,7 +962,7 @@ function quadro(agora){
   }
   const altitude=Math.max(0,Math.round(heroi.grupo.position.y));
   const noEspaco=heroi.grupo.position.y>130;
-  capacete.visible=noEspaco&&temMochila;
+  capacete.visible=noEspaco;
   scene.background=new THREE.Color(noEspaco?0x02030d:0x9fd4f2);
   if(scene.fog){scene.fog.color.set(noEspaco?0x02030d:0x9fd4f2);
     scene.fog.near=noEspaco?500:45;scene.fog.far=noEspaco?3200:110;}
@@ -1042,7 +1043,7 @@ function quadro(agora){
     }
   }
   const placar=document.getElementById('placar');
-  if(placar)placar.textContent='Zumbis: '+vivos;
+  if(placar&&Date.now()>placarCameraAte)placar.textContent='Zumbis: '+vivos;
   for(const rebelde of rebeldes){
     if(rebelde.vida<=0){rebelde.p.animador.atualizar(dt,{acao:'morte'});continue;}
     const delta=heroi.grupo.position.clone().sub(rebelde.p.grupo.position);delta.y=0;
@@ -1251,7 +1252,8 @@ function quadro(agora){
   }
   // câmera sobre o ombro, livre ao redor, olhando para o herói
   const foco=veiculoAtual?veiculoAtual.obj.grupo.position:heroi.grupo.position;
-  const alvo=foco.clone().add(new THREE.Vector3(0,veiculoAtual?2.3:1.75,0));
+  const alturaAlvo=!veiculoAtual?1.75:veiculoAtual.foguete?11:veiculoAtual.nome==='navio'?4:2.3;
+  const alvo=foco.clone().add(new THREE.Vector3(0,alturaAlvo,0));
   if(veiculoAtual&&cameraVeiculo===2){
     const v=veiculoAtual,posV=v.obj.grupo.position;
     const frenteV=v.foguete?new THREE.Vector3(-Math.sin(yaw),.25,-Math.cos(yaw)):
@@ -1262,7 +1264,7 @@ function quadro(agora){
     camera.lookAt(camera.position.clone().add(frenteV.multiplyScalar(24))
       .add(new THREE.Vector3(0,-.6,0)));
   }else{
-    const distanciaCamera=veiculoAtual?(cameraVeiculo===1?15.5:7.2):distancia;
+    const distanciaCamera=!veiculoAtual?distancia:veiculoAtual.foguete?(cameraVeiculo===1?36:20):(cameraVeiculo===1?15.5:7.2);
     const pitchCamera=veiculoAtual?(cameraVeiculo===1?.46:.3):pitch;
     const destinoCamera=new THREE.Vector3(
       alvo.x+Math.sin(yaw)*Math.cos(pitchCamera)*distanciaCamera,
