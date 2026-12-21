@@ -21,7 +21,7 @@
   grid-template-columns:repeat(3,62px);gap:10px;z-index:5}
  #botoes button{width:62px;height:62px;border-radius:50%;border:0;font-size:25px;
   background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);
-  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
  #botoes button:active{transform:scale(.93);background:#ffe45e}
  #botoes button.ativo{background:#7dd87d}
  @media (max-width:560px){
@@ -57,7 +57,7 @@
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 atira · 💣 granada · ⬆️ pula · 🚪 entra/sai do veículo<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
@@ -365,11 +365,15 @@ function atualizarStatus(){
 }
 
 // câmera livre estilo Black/Oficina: arrastar gira ao redor do herói
-let yaw=.6,pitch=.32,distancia=8.5,arrastando=false,ultimoX=0,ultimoY=0;
-canvas.addEventListener('pointerdown',e=>{arrastando=true;ultimoX=e.clientX;ultimoY=e.clientY;});
-addEventListener('pointerup',()=>arrastando=false);
+let yaw=.6,pitch=.32,distancia=8.5,dedoCamera=null,ultimoX=0,ultimoY=0;
+canvas.addEventListener('pointerdown',e=>{
+  if(dedoCamera!==null)return;
+  dedoCamera=e.pointerId;ultimoX=e.clientX;ultimoY=e.clientY;
+});
+addEventListener('pointerup',e=>{if(e.pointerId===dedoCamera)dedoCamera=null;});
+addEventListener('pointercancel',e=>{if(e.pointerId===dedoCamera)dedoCamera=null;});
 addEventListener('pointermove',e=>{
-  if(!arrastando)return;
+  if(e.pointerId!==dedoCamera)return;
   yaw-=(e.clientX-ultimoX)*.006;
   pitch=Math.max(.05,Math.min(1.25,pitch+(e.clientY-ultimoY)*.005));
   ultimoX=e.clientX;ultimoY=e.clientY;
@@ -385,11 +389,20 @@ addEventListener('keydown',e=>{teclas[e.code]=true;
 addEventListener('keyup',e=>teclas[e.code]=false);
 let analogico={x:0,y:0};
 const base=document.getElementById('analogico'),bola=document.getElementById('bola');
-let tocandoAnalogico=false;
-base.addEventListener('pointerdown',e=>{tocandoAnalogico=true;moverAnalogico(e);});
-addEventListener('pointermove',e=>{if(tocandoAnalogico)moverAnalogico(e);});
-addEventListener('pointerup',()=>{tocandoAnalogico=false;analogico={x:0,y:0};
-  bola.style.left='34px';bola.style.top='34px';});
+let dedoAnalogico=null;
+base.addEventListener('pointerdown',e=>{
+  e.preventDefault();e.stopPropagation();
+  if(dedoAnalogico!==null)return;
+  dedoAnalogico=e.pointerId;moverAnalogico(e);
+});
+addEventListener('pointermove',e=>{if(e.pointerId===dedoAnalogico)moverAnalogico(e);});
+function soltarAnalogico(e){
+  if(e.pointerId!==dedoAnalogico)return;
+  dedoAnalogico=null;analogico={x:0,y:0};
+  bola.style.left='34px';bola.style.top='34px';
+}
+addEventListener('pointerup',soltarAnalogico);
+addEventListener('pointercancel',soltarAnalogico);
 function moverAnalogico(e){
   const r=base.getBoundingClientRect();
   let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
@@ -398,7 +411,7 @@ function moverAnalogico(e){
   analogico={x:dx/limite,y:dy/limite};
   bola.style.left=(34+dx)+'px';bola.style.top=(34+dy)+'px';
 }
-let vy=0,noChao=true,agachado=false,recuoArma=0;
+let vy=0,noChao=true,agachado=false,recuoArma=0,segurandoTiro=false,segurandoPulo=false,ultimoTiro=0;
 function pular(){if(noChao){vy=6.2;noChao=false;}}
 document.getElementById('pular').onclick=pular;
 const tiros=[];
@@ -504,8 +517,17 @@ document.querySelectorAll('#botoes button,#recolher').forEach(botao=>{
   botao.addEventListener('pointerdown',e=>{
     e.preventDefault();e.stopPropagation();
     ultimoToque=performance.now();
+    if(botao.id==='atirar')segurandoTiro=true;
+    if(botao.id==='pular')segurandoPulo=true;
     if(acao)acao(e);
   });
+  const soltar=()=>{
+    if(botao.id==='atirar')segurandoTiro=false;
+    if(botao.id==='pular')segurandoPulo=false;
+  };
+  botao.addEventListener('pointerup',soltar);
+  botao.addEventListener('pointercancel',soltar);
+  botao.addEventListener('pointerleave',soltar);
   botao.addEventListener('click',e=>{
     e.preventDefault();e.stopPropagation();
     if(performance.now()-ultimoToque>700&&acao)acao(e);
@@ -527,7 +549,11 @@ function quadro(agora){
   let frente=(teclas.KeyW||teclas.ArrowUp?1:0)-(teclas.KeyS||teclas.ArrowDown?1:0)-analogico.y;
   let lado=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+analogico.x;
   const correndo=teclas.ShiftLeft||teclas.ShiftRight||Math.hypot(analogico.x,analogico.y)>.92;
-  const velocidadeBase=correndo?7.4:4.3;
+  if((segurandoTiro||teclas.KeyF)&&agora-ultimoTiro>190){
+    ultimoTiro=agora;atirar();
+  }
+  if(segurandoPulo||teclas.Space)pular();
+  const velocidadeBase=agachado&&!veiculoAtual?2.3:correndo?7.4:4.3;
   const comprimento=Math.hypot(frente,lado);
   let velocidade=0;
   if(veiculoAtual){
@@ -573,7 +599,7 @@ function quadro(agora){
     vy-=16*dt;heroi.grupo.position.y+=vy*dt;
     if(heroi.grupo.position.y<=0){heroi.grupo.position.y=0;vy=0;noChao=true;}
   }
-  heroi.animador.atualizar(dt,{velocidade:agachado?0:velocidade,noChao,
+  heroi.animador.atualizar(dt,{velocidade,noChao,
     velocidadeVertical:vy,acao:agachado&&!veiculoAtual?'agachar':undefined});
   if(!facaoHeroi.visible&&!veiculoAtual){
     const balancoArma=Math.sin(agora*.008)*Math.min(1,velocidade/5)*.05;
@@ -587,6 +613,11 @@ function quadro(agora){
     armaHeroi.rotation.x=Math.PI/2-recuoArma*.35;
   }
   recuoArma=Math.max(0,recuoArma-dt*7);
+  if(agachado&&velocidade>.2&&noChao&&!veiculoAtual){
+    const passoAgachado=Math.sin(agora*.009)*.55;
+    heroi.ossos.pernaE.quadril.rotation.x=-1.55+passoAgachado;
+    heroi.ossos.pernaD.quadril.rotation.x=-1.55-passoAgachado;
+  }
   // zumbis perseguem o herói pelo mundo
   let vivos=0;
   for(const z of zumbis){
