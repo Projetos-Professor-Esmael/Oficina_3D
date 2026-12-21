@@ -581,6 +581,7 @@ for(const corpo of corposCelestes){
 let corpoPousado=null,corpoPousadoFoguete=null;
 const vetorCima=new THREE.Vector3(0,1,0);
 const normalPouso=new THREE.Vector3(0,1,0); // 'cima' do local de pouso
+const direcaoHeroi=new THREE.Vector3(0,0,1); // para onde o modelo encara (+Z local)
 let veiculoAtual=null;
 const animais=[];
 [['cachorro',2],['galinha',5],['coelho',1],['pombo',4]].forEach(([tipo,quantidade])=>{
@@ -742,7 +743,8 @@ addEventListener('pointermove',e=>{if(e.pointerId===dedoAnalogico)moverAnalogico
 function soltarAnalogico(e){
   if(e.pointerId!==dedoAnalogico)return;
   dedoAnalogico=null;analogico={x:0,y:0};
-  bola.style.left='34px';bola.style.top='34px';
+  const centro=(base.getBoundingClientRect().width-50)/2;
+  bola.style.left=centro+'px';bola.style.top=centro+'px';
 }
 addEventListener('pointerup',soltarAnalogico);
 addEventListener('pointercancel',soltarAnalogico);
@@ -752,7 +754,8 @@ function moverAnalogico(e){
   const limite=42,comprimento=Math.hypot(dx,dy)||1;
   if(comprimento>limite){dx*=limite/comprimento;dy*=limite/comprimento;}
   analogico={x:dx/limite,y:dy/limite};
-  bola.style.left=(34+dx)+'px';bola.style.top=(34+dy)+'px';
+  const centroBola=(r.width-50)/2;
+  bola.style.left=(centroBola+dx)+'px';bola.style.top=(centroBola+dy)+'px';
 }
 let vy=0,noChao=true,agachado=false,recuoArma=0,segurandoTiro=false,segurandoPulo=false,segurandoTurbo=false,ultimoTiro=0;
 function pular(){if(noChao){vy=6.2;noChao=false;
@@ -868,15 +871,29 @@ document.getElementById('faca').onclick=golpeFacao;
 document.getElementById('camera').onclick=trocarCamera;
 document.getElementById('turbo').onclick=()=>{};
 document.getElementById('girar').onclick=async()=>{
+  const placarGirar=document.getElementById('placar');
+  const avisarGirar=texto=>{
+    placarCameraAte=Date.now()+3000; // placar de zumbis não apaga o aviso
+    if(placarGirar)placarGirar.textContent=texto;
+  };
   try{
+    const naHorizontal=innerWidth>innerHeight;
+    if(naHorizontal){
+      // segundo toque: volta para vertical e sai da tela cheia
+      if(screen.orientation&&screen.orientation.unlock)
+        screen.orientation.unlock();
+      if(document.fullscreenElement)await document.exitFullscreen();
+      avisarGirar('🔄 Voltando para vertical');
+      return;
+    }
     if(!document.fullscreenElement)
       await document.documentElement.requestFullscreen();
     if(screen.orientation&&screen.orientation.lock)
       await screen.orientation.lock('landscape');
+    definirHud(true); // quadro aberto cobriria metade da tela deitada
+    avisarGirar('🔄 Horizontal: toque de novo para voltar');
   }catch(e){
-    const placarGirar=document.getElementById('placar');
-    if(placarGirar)placarGirar.textContent=
-      '🔄 Vire o celular de lado para usar na horizontal';
+    avisarGirar('🔄 Vire o celular de lado para usar na horizontal');
   }
 };
 // navegação espacial até Plutão: 🧭 troca o destino
@@ -922,6 +939,10 @@ function redimensionar(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 }
 addEventListener('resize',redimensionar);redimensionar();
+addEventListener('orientationchange',()=>{
+  setTimeout(redimensionar,120);setTimeout(redimensionar,450);
+  if(innerWidth>innerHeight)definirHud(true);
+});
 
 let anterior=performance.now();
 function quadro(agora){
@@ -1100,9 +1121,19 @@ function quadro(agora){
     const centroP=corpoPousado.grupo.position;
     const normalAtual=heroi.grupo.position.clone().sub(centroP).normalize();
     const projetarTangente=v=>v.addScaledVector(normalAtual,-v.dot(normalAtual));
-    const dirFrenteP=projetarTangente(new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)));
-    const dirLadoP=projetarTangente(new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)));
-    if(dirFrenteP.lengthSq()<.01)dirFrenteP.copy(dirLadoP).cross(normalAtual);
+    // base pela câmera: empurrar para frente anda para onde a tela aponta
+    // e para o lado anda para o lado da tela, também debaixo do planeta
+    // (a base fixa pelo yaw degenerava de lado e invertia embaixo)
+    const dirFrenteP=new THREE.Vector3();
+    camera.getWorldDirection(dirFrenteP);
+    projetarTangente(dirFrenteP);
+    if(dirFrenteP.lengthSq()<.01)
+      projetarTangente(dirFrenteP.set(-Math.sin(yaw),0,-Math.cos(yaw)));
+    if(dirFrenteP.lengthSq()<.01)
+      dirFrenteP.crossVectors(normalAtual,new THREE.Vector3(0,1,0));
+    if(dirFrenteP.lengthSq()<.01)dirFrenteP.set(1,0,0);
+    dirFrenteP.normalize();
+    const dirLadoP=new THREE.Vector3().crossVectors(dirFrenteP,normalAtual);
     const movimentoP=dirFrenteP.normalize().multiplyScalar(frente)
       .add(dirLadoP.normalize().multiplyScalar(lado));
     velocidade=(comprimento>.92?7.4:4.3)*Math.min(1,comprimento);
@@ -1113,7 +1144,7 @@ function quadro(agora){
       heroi.grupo.position.copy(centroP).add(heroi.grupo.position.clone()
         .sub(centroP).normalize().multiplyScalar(corpoPousado.raio));
       normalPouso.copy(heroi.grupo.position.clone().sub(centroP).normalize());
-      heroi.grupo.rotation.y=Math.atan2(movimentoP.x,movimentoP.z);
+      direcaoHeroi.copy(movimentoP).normalize();
     }
   }else if(!veiculoAtual&&comprimento>.08&&heroi.grupo.position.y<=130){
     frente/=Math.max(1,comprimento);lado/=Math.max(1,comprimento);
@@ -1125,7 +1156,7 @@ function quadro(agora){
     const limiteAtual=heroi.grupo.position.y>130?2600:LIMITE;
     heroi.grupo.position.x=Math.max(-limiteAtual,Math.min(limiteAtual,heroi.grupo.position.x));
     heroi.grupo.position.z=Math.max(-limiteAtual,Math.min(limiteAtual,heroi.grupo.position.z));
-    heroi.grupo.rotation.y=Math.atan2(movimento.x,movimento.z);
+    direcaoHeroi.copy(movimento).normalize();
   }
   // mesma física para os outros personagens: ninguém atravessa objeto sólido
   function empurrarParaForaDosSolidos(pos,raio){
@@ -1258,11 +1289,20 @@ function quadro(agora){
       .sub(corpoProximo.grupo.position).normalize();
   vetorCima.lerp(cimaDesejada,Math.min(1,dt*2.4)).normalize();
   if(!veiculoAtual){
-    const alinhamento=new THREE.Quaternion()
-      .setFromUnitVectors(new THREE.Vector3(0,1,0),vetorCima);
-    const giro=new THREE.Quaternion()
-      .setFromAxisAngle(new THREE.Vector3(0,1,0),heroi.grupo.rotation.y);
-    heroi.grupo.quaternion.copy(alinhamento).multiply(giro);
+    // base completa: Y = cima local, Z = direção encarada projetada na
+    // superfície. O alinhamento por arco mais curto fazia o herói andar
+    // de costas na metade de baixo do planeta.
+    const frenteHeroi=direcaoHeroi.clone()
+      .addScaledVector(vetorCima,-direcaoHeroi.dot(vetorCima));
+    if(frenteHeroi.lengthSq()<.01)
+      frenteHeroi.crossVectors(vetorCima,new THREE.Vector3(0,0,1));
+    if(frenteHeroi.lengthSq()<.01)
+      frenteHeroi.crossVectors(vetorCima,new THREE.Vector3(1,0,0));
+    frenteHeroi.normalize();
+    const ladoHeroi=new THREE.Vector3().crossVectors(vetorCima,frenteHeroi);
+    const baseHeroi=new THREE.Matrix4()
+      .makeBasis(ladoHeroi,vetorCima.clone(),frenteHeroi);
+    heroi.grupo.quaternion.setFromRotationMatrix(baseHeroi);
   }
   if(temMochila&&(Math.round(combustivel)!==atualizarStatus.ultimoCombustivel||
      Math.round(heroi.grupo.position.y)!==atualizarStatus.ultimaAltitude)){
