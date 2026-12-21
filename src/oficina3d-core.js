@@ -20,7 +20,7 @@ if (!THREE) throw new Error('Oficina3D: carregue o Three.js antes do núcleo.');
 const PADRAO = {
   estilo: 'soldado', altura: 1, forca: 1, cabeca: 1,
   roupa: 0x5f7f86, pele: 0xe8c4ae, calca: 0x3c4145, detalhe: 0xb98a4e,
-  cabelo: 0xa97c46, barba: 0x7a4a2b, sapato: 0xb98a4e
+  cabelo: 0xa97c46, barba: 0x7a4a2b, sapato: 0xb98a4e, variacao: 0, saia: false
 };
 
 function material(cor, rugosidade, metal) {
@@ -72,6 +72,12 @@ function criarPersonagem(opcoes) {
   const quadril = junta(grupo, 'Quadril', 0, 1.04, 0);
   esfera(quadril, .31, mats.calca, 0, 0, 0, 1.12, .74, .84);
   esfera(quadril, .3, mats.escuro, 0, .1, 0, 1.08, .42, .86); // cinto
+  if (cfg.saia) {
+    const perfilSaia = [[.3,.32],[.38,.05],[.48,-.35],[.52,-.62]]
+      .map(([x,y]) => new THREE.Vector2(x,y));
+    const saia = peca(quadril, new THREE.LatheGeometry(perfilSaia, 24), mats.calca, 0, .05, 0);
+    saia.scale.set(1.08, 1, .85);
+  }
   const coluna = junta(quadril, 'Coluna', 0, .12, 0);
   const perfilTronco = [
     [.01,-.08],[.27,-.06],[.31,.06],[.30,.28],[.285,.52],[.30,.74],[.335,.9],[.30,1.0],[.16,1.06],[.01,1.07]
@@ -96,8 +102,10 @@ function criarPersonagem(opcoes) {
   capsula(pescoco, .12, .09, mats.pele, 0, .04, 0);
   const cabeca = junta(pescoco, 'Cabeca', 0, .16, 0);
   esfera(cabeca, .315, mats.pele, 0, .18, 0, .94, 1.1, .98);
-  esfera(cabeca, .042, mats.escuro, -.105, .23, .285, .82, 1.45, .45);
-  esfera(cabeca, .042, mats.escuro, .105, .23, .285, .82, 1.45, .45);
+  const matOlho = cfg.estilo === 'zumbi'
+    ? new THREE.MeshBasicMaterial({ color: 0xff1a1a }) : mats.escuro;
+  esfera(cabeca, .042, matOlho, -.105, .23, .285, .82, 1.45, .45);
+  esfera(cabeca, .042, matOlho, .105, .23, .285, .82, 1.45, .45);
   esfera(cabeca, .06, mats.pele, 0, .12, .305, .8, .95, .75);
   esfera(cabeca, .075, material(0xc98a7a, .6), 0, .005, .27, 1.25, .42, .45);
   esfera(cabeca, .085, mats.pele, -.305, .16, 0, .42, .85, .68);
@@ -113,6 +121,36 @@ function criarPersonagem(opcoes) {
     esfera(cabeca, .075, material(0xc98a7a, .6), 0, .015, .315, 1.25, .42, .45);
     esfera(cabeca, .09, mats.pele, -.315, .16, 0, .42, .88, .7);
     esfera(cabeca, .09, mats.pele, .315, .16, 0, .42, .88, .7);
+  }
+  if (cfg.estilo === 'zumbi') {
+    esfera(cabeca, .27, material(0x7d1010, .8), 0, -.04, .1, .95, .72, .9);
+    esfera(cabeca, .24, mats.pele, 0, .1, .13, .92, .8, .85);
+    const tipoCabelo = cfg.variacao % 5;
+    if (tipoCabelo === 0) {
+      esfera(cabeca, .33, mats.cabelo, 0, .3, -.05, .98, .9, .98);
+      esfera(cabeca, .3, mats.pele, 0, .17, .05, .93, 1.05, .94);
+      for (const lado of [-1, 1]) {
+        const chiquinha = peca(cabeca, new THREE.ConeGeometry(.13, .42, 10),
+          mats.cabelo, lado * .42, .42, 0);
+        chiquinha.rotation.z = lado * 1.25;
+      }
+    } else if (tipoCabelo === 1) {
+      esfera(cabeca, .33, mats.cabelo, 0, .32, -.06, .98, .85, .98);
+      esfera(cabeca, .3, mats.pele, 0, .16, .05, .93, 1.05, .94);
+    } else if (tipoCabelo === 2) {
+      esfera(cabeca, .3, mats.cabelo, .04, .46, .02, 1.05, .62, 1.0);
+      esfera(cabeca, .28, mats.cabelo, 0, .3, -.1, .95, .8, .95);
+      esfera(cabeca, .3, mats.pele, 0, .16, .05, .93, 1.05, .94);
+    } else if (tipoCabelo === 3) {
+      const moicano = peca(cabeca, new THREE.ConeGeometry(.24, .62, 4), mats.cabelo, 0, .68, -.02);
+      moicano.rotation.y = Math.PI / 4; moicano.scale.z = .55;
+    } else {
+      esfera(cabeca, .33, mats.cabelo, 0, .3, -.07, .98, .9, .98);
+      esfera(cabeca, .3, mats.pele, 0, .16, .05, .93, 1.05, .94);
+      esfera(cabeca, .14, mats.cabelo, 0, .58, -.18);
+    }
+    esfera(cabeca, .045, new THREE.MeshBasicMaterial({ color: 0xff1a1a }), -.105, .25, .31, 1, 1, .4);
+    esfera(cabeca, .045, new THREE.MeshBasicMaterial({ color: 0xff1a1a }), .105, .25, .31, 1, 1, .4);
   }
   if (cfg.estilo === 'soldado' || cfg.estilo === 'explorador') {
     esfera(cabeca, .328, mats.roupa, 0, .31, -.015, 1, .74, 1);
@@ -147,7 +185,8 @@ function criarPersonagem(opcoes) {
     membro(cotovelo, .34, .072, .052, cfg.estilo === 'neon' ? mats.roupa : mats.pele, 0, -.22, 0);
     if (cfg.estilo === 'neon') capsula(cotovelo, .28, .015, mats.brilho, lado * .09, -.2, .06);
     const pulso = junta(cotovelo, lado < 0 ? 'PulsoEsquerdo' : 'PulsoDireito', 0, -.47, 0);
-    const maoMat = cfg.estilo === 'neon' ? mats.escuro : mats.pele;
+    const maoMat = cfg.estilo === 'neon' ? mats.escuro :
+      cfg.estilo === 'zumbi' ? material(0xa31212, .8) : mats.pele;
     esfera(pulso, .105, maoMat, 0, -.075, .01, .92, 1.28, .42);
     for (let dedo = 0; dedo < 4; dedo++) {
       const comprimentoDedo = [.15, .185, .175, .14][dedo];
@@ -165,10 +204,10 @@ function criarPersonagem(opcoes) {
     if (cfg.estilo === 'neon') capsula(quadrilPerna, .36, .016, mats.brilho, lado * .125, -.25, .08);
     const joelho = junta(quadrilPerna, lado < 0 ? 'JoelhoEsquerdo' : 'JoelhoDireito', 0, -.52, 0);
     esfera(joelho, .132, mats.calca, 0, 0, .035);
-    membro(joelho, .38, .092, .062, mats.calca, 0, -.25, 0);
+    membro(joelho, .38, .092, .062, cfg.estilo === 'zumbi' ? mats.pele : mats.calca, 0, -.25, 0);
     if (cfg.estilo === 'neon') capsula(joelho, .32, .016, mats.brilho, lado * .105, -.23, .07);
     const tornozelo = junta(joelho, lado < 0 ? 'TornozeloEsquerdo' : 'TornozeloDireito', 0, -.47, .015);
-    esfera(tornozelo, .15, cfg.estilo === 'professor' ? mats.sapato : mats.bota, 0, -.045, .1, .9, .56, 1.62);
+    esfera(tornozelo, .15, (cfg.estilo === 'professor' || cfg.estilo === 'zumbi') ? mats.sapato : mats.bota, 0, -.045, .1, .9, .56, 1.62);
     esfera(tornozelo, .158, mats.escuro, 0, -.125, .1, .98, .3, 1.68);
     return { quadril: quadrilPerna, joelho, tornozelo };
   }
@@ -724,7 +763,7 @@ function iluminarCena(cena, alvo) {
 }
 
 global.Oficina3D = {
-  versao: '3.1.0', PADRAO,
+  versao: '3.2.0', PADRAO,
   criarPersonagem, analisarImagem, paletaDaImagem, imagemParaPersonagem,
   imagemParaVoxels, capturarQuadro, reconstruirVolume, voxelsParaObjeto,
   exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante

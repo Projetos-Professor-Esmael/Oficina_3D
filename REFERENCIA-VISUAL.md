@@ -50,3 +50,16 @@ com sulcos, aro e parafusos, lanternas e para-barros. Vistas de
 frente, lado, traseira, malha e modelo cinza. A Oficina reproduz o
 padrão com veículo próprio genérico, sem marca nem placa do modelo
 de referência, e com a caçamba basculando de verdade.
+
+## Pacote de zumbis low-poly (lote de 2026-12-21)
+
+Dez variações sobre a mesma malha-base: pele verde-limão, olhos
+vermelhos quadrados, boca escura avermelhada, mãos vermelhas,
+camiseta curta, bermuda/calça ou saia, canela verde aparente e
+sapatos coloridos. Cabelos variam: maria-chiquinha laranja, curto
+preto, topete castanho, moicano pontudo loiro, coque, grisalho.
+Vistas de frente, costas, com e sem malha. Lição para a Oficina:
+uma malha-base bem feita gera um pacote inteiro trocando cores,
+cabelo e peça de roupa — é assim que se povoa um jogo sem modelar
+dez personagens do zero. Implementado como estilo `zumbi` com dez
+variações no controle deslizante da vitrine.
