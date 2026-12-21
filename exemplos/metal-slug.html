@@ -78,7 +78,7 @@
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>⬇️ Descer no espaço: toque 🧎 e o propulsor principal inverte, empurrando para baixo; toque de novo para parar de descer<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
@@ -1173,7 +1173,12 @@ function quadro(agora){
       v.velocidadeVetor.x+=(Math.cos(yaw)*lado-Math.sin(yaw)*frente)*impulsoHorizontal*dt;
       v.velocidadeVetor.z+=(-Math.sin(yaw)*lado-Math.cos(yaw)*frente)*impulsoHorizontal*dt;
     }
-    if(agachado)v.velocidadeVetor.multiplyScalar(Math.pow(.18,dt)); // freio
+    if(agachado&&noEspacoF){
+      // descida do foguete: propulsor principal invertido, empurra
+      // ao contrário da ponta, para baixo em relação à mira
+      v.velocidadeVetor.addScaledVector(cimaFoguete,-58*dt);
+      propulsoresFoguete.forEach(c=>c.visible=true);
+    }else if(agachado)v.velocidadeVetor.multiplyScalar(Math.pow(.18,dt));
     const gravidadeCorpo=gravidadeDeCorpo(posF.clone());
     if(gravidadeCorpo)v.velocidadeVetor.addScaledVector(gravidadeCorpo.aceleracao,dt);
     else if(!noEspacoF)v.velocidadeVetor.y-=9.5*dt;
@@ -1401,10 +1406,12 @@ function quadro(agora){
     }
     if(!(temMochila&&comprimento>.08&&!(corpoPousado&&noChao)))
       propulsoresLaterais.forEach(c=>c.visible=false);
-    if(agachado){ // propulsor reverso: freia e empurra para trás (câmera)
-      velocidadeEspacial.multiplyScalar(Math.pow(.16,dt));
-      const direcaoReverso=new THREE.Vector3();camera.getWorldDirection(direcaoReverso);
-      velocidadeEspacial.addScaledVector(direcaoReverso,-12*dt);
+    if(agachado&&temMochila&&combustivel>0){
+      // descida: propulsor principal invertido empurrando para baixo,
+      // em relação ao cima local (planeta próximo ou Terra)
+      velocidadeEspacial.addScaledVector(vetorCima,-58*dt);
+      voando=true;
+      combustivel=Math.max(0,combustivel-dt*(1000/600));
     }
     if(gravidadeEspacial)
       velocidadeEspacial.addScaledVector(gravidadeEspacial.aceleracao,dt);
@@ -1481,6 +1488,7 @@ function quadro(agora){
   }
   chamas.forEach((chama,i)=>{
     chama.visible=voando;
+    chama.rotation.x=agachado&&heroi.grupo.position.y>130?Math.PI:0;
     if(voando)chama.scale.set(segurandoTurbo?2.4:1,
       (segurandoTurbo?4.2:1)+Math.sin(agora*.045+i*2)*.35,
       segurandoTurbo?2.4:1);
