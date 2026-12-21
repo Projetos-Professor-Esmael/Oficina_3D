@@ -87,6 +87,19 @@ function criarPersonagem(opcoes) {
   const gola = peca(coluna, new THREE.TorusGeometry(.155, .028, 14, 40), mats.roupa, 0, 1.03, .01);
   gola.rotation.x = Math.PI / 2.15; gola.scale.set(1, .82, 1);
   const peito = junta(coluna, 'Peito', 0, .62, 0);
+  if (cfg.estilo === 'heroi' || cfg.estilo === 'rebelde') {
+    esfera(coluna, .31, material(cfg.estilo === 'heroi' ? 0x6b7a4a : 0x4a5d3f, .8),
+      0, .62, .1, 1.05, 1.15, .72);
+    for (let i = 0; i < 3; i++)
+      esfera(coluna, .075, material(0x8a6b42, .8), -.14 + i * .14, .48, .3, 1, 1.25, .55);
+  }
+  if (cfg.estilo === 'prisioneiro') {
+    for (const y of [.35, .62, .88]) {
+      const corda = peca(coluna, new THREE.TorusGeometry(.32, .04, 10, 32),
+        material(0xb08a5e, .95), 0, y, 0);
+      corda.rotation.x = Math.PI / 2; corda.scale.set(1.08, .82, 1);
+    }
+  }
   if (cfg.estilo !== 'professor') {
     esfera(peito, .21, mats.detalhe, 0, .12, .24, 1.12, 1.12, .4);
     esfera(peito, .29, mats.calca, 0, .12, -.34, .92, 1.16, .55);
@@ -151,6 +164,33 @@ function criarPersonagem(opcoes) {
     }
     esfera(cabeca, .045, new THREE.MeshBasicMaterial({ color: 0xff1a1a }), -.105, .25, .31, 1, 1, .4);
     esfera(cabeca, .045, new THREE.MeshBasicMaterial({ color: 0xff1a1a }), .105, .25, .31, 1, 1, .4);
+  }
+  if (cfg.estilo === 'heroi' || cfg.estilo === 'rebelde' || cfg.estilo === 'prisioneiro') {
+    if (cfg.estilo === 'heroi') {
+      const bandana = peca(cabeca, new THREE.TorusGeometry(.31, .075, 12, 32),
+        material(0xc23b2e, .75), 0, .34, 0);
+      bandana.rotation.x = Math.PI / 2 - .12;
+      esfera(cabeca, .32, mats.cabelo, 0, .36, -.07, .96, .78, .96);
+      esfera(cabeca, .3, mats.pele, 0, .16, .05, .93, 1.05, .94);
+      for (const lado of [-1, 1]) {
+        const ponta = capsula(cabeca, .42, .05, material(0xc23b2e, .75), .3, .12, lado * .16);
+        ponta.rotation.z = .5; ponta.rotation.x = lado * .35;
+      }
+    } else if (cfg.estilo === 'rebelde') {
+      esfera(cabeca, .36, material(0x5d7350, .6, .25), 0, .3, -.03, 1, .82, 1);
+      esfera(cabeca, .3, mats.pele, 0, .14, .05, .93, 1.02, .94);
+      const aba = peca(cabeca, new THREE.TorusGeometry(.34, .045, 10, 32),
+        material(0x4a5d3f, .65, .2), 0, .24, 0);
+      aba.rotation.x = Math.PI / 2;
+      esfera(cabeca, .09, material(0xf2d13c, .5, .4), 0, .34, .3, 1, 1, .45);
+    } else {
+      esfera(cabeca, .33, material(0xd8d3cc, .9), 0, .3, -.08, .97, .9, .97);
+      esfera(cabeca, .3, mats.pele, 0, .16, .05, .93, 1.05, .94);
+      esfera(cabeca, .27, material(0xd8d3cc, .95), 0, -.22, .12, .9, 1.25, .82);
+      esfera(cabeca, .22, mats.pele, 0, .08, .16, .9, .85, .8);
+    }
+    esfera(cabeca, .042, mats.escuro, -.105, .24, .31, .82, 1.45, .45);
+    esfera(cabeca, .042, mats.escuro, .105, .24, .31, .82, 1.45, .45);
   }
   if (cfg.estilo === 'soldado' || cfg.estilo === 'explorador') {
     esfera(cabeca, .328, mats.roupa, 0, .31, -.015, 1, .74, 1);
@@ -334,6 +374,46 @@ function criarAnimador(personagem) {
         o.bracoD.ombro.rotation.x = -1.48; o.bracoD.ombro.rotation.z = -.08; o.bracoD.cotovelo.rotation.x = -.08;
         o.bracoE.ombro.rotation.x = -1.25; o.bracoE.ombro.rotation.z = .38; o.bracoE.cotovelo.rotation.x = -.72;
         o.peito.rotation.y = -.18; o.cabeca.rotation.y = .18;
+      }
+      if (acao === 'agachar' && noChao) {
+        o.quadril.position.y = .58;
+        o.pernaE.quadril.rotation.x = -1.85; o.pernaD.quadril.rotation.x = -1.55;
+        o.pernaE.joelho.rotation.x = 2.15; o.pernaD.joelho.rotation.x = 1.95;
+        o.coluna.rotation.x = .42;
+        o.bracoD.ombro.rotation.x = -1.35; o.bracoD.cotovelo.rotation.x = -.25;
+        o.bracoE.ombro.rotation.x = -1.1; o.bracoE.cotovelo.rotation.x = -.8;
+      }
+      if (acao === 'mirarCima' && noChao) {
+        o.bracoD.ombro.rotation.x = -2.85; o.bracoD.cotovelo.rotation.x = -.12;
+        o.bracoE.ombro.rotation.x = -2.5; o.bracoE.cotovelo.rotation.x = -.55;
+        o.cabeca.rotation.x = -.5; o.coluna.rotation.x = -.18;
+      }
+      if (acao === 'faca' && noChao) {
+        const golpe = Math.sin(Math.min(1, tempo * 6 % 1) * Math.PI);
+        o.bracoD.ombro.rotation.x = -.4 - golpe * 1.5;
+        o.bracoD.cotovelo.rotation.x = -.9 + golpe * .8;
+        o.coluna.rotation.y = -.35 + golpe * .6;
+      }
+      if (acao === 'resgatado' && noChao) {
+        o.bracoE.ombro.rotation.z = 2.75; o.bracoD.ombro.rotation.z = -2.75;
+        o.bracoE.cotovelo.rotation.x = -.3 + Math.sin(tempo * 8) * .4;
+        o.bracoD.cotovelo.rotation.x = -.3 - Math.sin(tempo * 8) * .4;
+        o.quadril.position.y = 1.04 + Math.abs(Math.sin(tempo * 6)) * .09;
+      }
+      if (acao === 'amarrado' && noChao) {
+        o.quadril.position.y = .62;
+        o.pernaE.quadril.rotation.x = -1.7; o.pernaD.quadril.rotation.x = -1.7;
+        o.pernaE.joelho.rotation.x = 2.0; o.pernaD.joelho.rotation.x = 2.0;
+        o.bracoE.ombro.rotation.x = .55; o.bracoD.ombro.rotation.x = .55;
+        o.bracoE.cotovelo.rotation.x = -.5; o.bracoD.cotovelo.rotation.x = -.5;
+        o.coluna.rotation.x = .3 + Math.sin(tempo * 2.2) * .06;
+        o.cabeca.rotation.x = .3;
+      }
+      if (acao === 'morte') {
+        o.quadril.position.y = .32;
+        o.coluna.rotation.x = -1.35; o.peito.rotation.x = -.3;
+        o.bracoE.ombro.rotation.z = 1.35; o.bracoD.ombro.rotation.z = -1.35;
+        o.pernaE.quadril.rotation.x = -.15; o.pernaD.quadril.rotation.x = .12;
       }
       if (acao === 'acenar' && noChao) {
         o.bracoD.ombro.rotation.z = -2.75; o.bracoD.ombro.rotation.x = 0;
@@ -903,6 +983,58 @@ function criarAnimal(tipo) {
   };
 }
 
+
+/* ---------- Veículo: tanque leve dirigível (desenho original) ---------- */
+function criarTanqueLeve(opcoes) {
+  const cfg = Object.assign({ cor: 0x5d7350 }, opcoes || {});
+  const mats = {
+    cor: material(cfg.cor, .55, .35), escuro: material(0x2e332a, .7, .3),
+    metal: material(0x8a9284, .4, .7), esteira: material(0x24261f, .95),
+    vidro: material(0xbfe0ea, .15, .4), farol: new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+  };
+  const grupo = new THREE.Group(); grupo.name = 'TanqueLeve';
+  function caixa(w, h, d, mat, x, y, z) {
+    return peca(grupo, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+  }
+  caixa(2.9, .62, 1.85, mats.cor, 0, .78, 0);
+  const frente = caixa(.85, .5, 1.7, mats.cor, -1.72, .68, 0);
+  frente.rotation.z = .32;
+  caixa(1.7, .34, 1.6, mats.cor, .25, 1.22, 0);
+  for (const lado of [-1, 1]) {
+    caixa(3.15, .62, .42, mats.esteira, 0, .42, lado * .95);
+    for (let i = 0; i < 5; i++) {
+      const roda = peca(grupo, new THREE.CylinderGeometry(.27, .27, .46, 20),
+        mats.metal, -1.25 + i * .62, .42, lado * .95);
+      roda.rotation.x = Math.PI / 2;
+    }
+    for (let i = 0; i < 12; i++)
+      caixa(.16, .1, .46, mats.escuro, -1.45 + i * .26, .1, lado * .95);
+    esfera(grupo, .1, mats.farol, -1.98, .86, lado * .62, .5, 1, 1);
+  }
+  const torre = new THREE.Group(); torre.position.set(.15, 1.38, 0); grupo.add(torre);
+  const cupula = esfera(torre, .62, mats.cor, 0, .18, 0, 1.25, .72, 1.05);
+  const canhao = capsula(torre, 1.65, .11, mats.escuro, -1.15, .28, 0);
+  canhao.rotation.z = Math.PI / 2;
+  const boca = capsula(torre, .3, .16, mats.escuro, -1.95, .28, 0);
+  boca.rotation.z = Math.PI / 2;
+  const metralhadora = capsula(torre, .8, .05, mats.escuro, -.75, .55, .42);
+  metralhadora.rotation.z = Math.PI / 2;
+  const escotilha = peca(torre, new THREE.CylinderGeometry(.3, .3, .09, 24), mats.escuro, .25, .58, 0);
+  const antena = capsula(torre, 1.15, .018, mats.escuro, .62, 1.0, -.42);
+  antena.rotation.z = .18;
+  esfera(torre, .07, new THREE.MeshBasicMaterial({ color: 0xff2e2e }), .52, 1.58, -.42);
+  caixa(.7, .42, .5, mats.escuro, 1.55, .95, -.55);
+  caixa(.7, .42, .5, mats.escuro, 1.55, .95, .55);
+  return {
+    grupo, torre,
+    girarRodas: function () {},
+    girarTorre: function (angulo) { torre.rotation.y = angulo; },
+    mostrarMalha: function (mostrar) {
+      Object.values(mats).forEach(m => { if ('wireframe' in m) m.wireframe = !!mostrar; });
+    }
+  };
+}
+
 /* Renderização de qualidade: mesma receita em todos os projetos */
 function prepararRenderizador(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -933,9 +1065,9 @@ function iluminarCena(cena, alvo) {
 }
 
 global.Oficina3D = {
-  versao: '3.3.0', PADRAO,
+  versao: '3.4.0', PADRAO,
   criarPersonagem, analisarImagem, paletaDaImagem, imagemParaPersonagem,
   imagemParaVoxels, capturarQuadro, reconstruirVolume, voxelsParaObjeto,
-  exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante, criarMoto, criarAnimal
+  exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante, criarMoto, criarAnimal, criarTanqueLeve
 };
 })(typeof window !== 'undefined' ? window : this);

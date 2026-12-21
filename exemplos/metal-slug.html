@@ -21,7 +21,7 @@
 <div id="hud">🎮 <b>Metal Slug — mundo aberto</b><br>
 Arraste na tela: girar a câmera ao redor (estilo Black/Oficina)<br>
 WASD ou analógico: andar para qualquer lado · Shift: correr<br>
-Espaço: pular · F ou 🔫: atirar · G ou 💣: granada<br>Perto do caminhão ou da moto: E ou 🚪 para entrar/sair<br><span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span></div>
+Espaço: pular · F ou 🔫: atirar · G ou 💣: granada<br>Perto do caminhão, moto ou tanque: E ou 🚪 entrar/sair · C: agachar · V: faca<br>Resgate os prisioneiros amarrados encostando neles<br><span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span></div>
 <div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
 <div id="botoes"><button id="entrar">🚪</button><button id="granada">💣</button><button id="pular">⬆️</button><button id="atirar">🔫</button></div>
@@ -85,7 +85,8 @@ for(let i=0;i<26;i++){
 }
 
 // herói Professor e os 10 zumbis da Oficina
-const heroi=Oficina3D.criarPersonagem({estilo:'professor'});
+const heroi=Oficina3D.criarPersonagem({estilo:'heroi',roupa:0xd8d3c8,calca:0x5d7350,
+  pele:0xf0b28a,cabelo:0x6b4a2f,sapato:0x4a3520});
 scene.add(heroi.grupo);
 const variacoes=[
  {roupa:0x1f6b3a,calca:0x51665e,cabelo:0xd93a12,saia:true,sapato:0x51665e},
@@ -109,12 +110,16 @@ const zumbis=variacoes.map((v,i)=>{
 const caminhao=Oficina3D.criarCaminhaoBasculante();
 caminhao.grupo.position.set(9,0,-13);caminhao.grupo.rotation.y=.45;
 scene.add(caminhao.grupo);
+const tanque=Oficina3D.criarTanqueLeve();
+tanque.grupo.position.set(-13,0,-9);tanque.grupo.rotation.y=1.1;
+scene.add(tanque.grupo);
 const moto=Oficina3D.criarMoto({cor:0x1f6fb2});
 moto.grupo.position.set(-8,0,10);moto.grupo.rotation.y=-.7;
 scene.add(moto.grupo);
 const veiculos=[
  {obj:caminhao,nome:'caminhão basculante',maxima:13,aceleracao:7,raio:4.6,angulo:.45,velocidade:0},
- {obj:moto,nome:'moto',maxima:19,aceleracao:13,raio:2.2,angulo:-.7,velocidade:0}];
+ {obj:moto,nome:'moto',maxima:19,aceleracao:13,raio:2.2,angulo:-.7,velocidade:0},
+ {obj:tanque,nome:'tanque leve',maxima:11,aceleracao:6,raio:3.4,angulo:1.1,velocidade:0}];
 let veiculoAtual=null;
 const animais=[];
 [['cachorro',2],['galinha',5],['coelho',1],['pombo',4]].forEach(([tipo,quantidade])=>{
@@ -134,6 +139,22 @@ for(let i=0;i<12;i++){
   scene.add(item);itens.push(item);
 }
 let vida=100,granadas=5,moedas=0,ultimoDano=0;
+const rebeldes=[];
+for(let i=0;i<5;i++){
+  const rebelde=Oficina3D.criarPersonagem({estilo:'rebelde',roupa:0x7a8a5d,
+    calca:0x5d6b4a,pele:0xe8b08a,cabelo:0x3a2a1a,sapato:0x333333});
+  rebelde.grupo.position.set(-20+i*9,0,-24+(i%2)*7);
+  scene.add(rebelde.grupo);
+  rebeldes.push({p:rebelde,vida:2,velocidade:2.5+(i%3)*.4,ultimoTiro:0});
+}
+const prisioneiros=[];
+[[-16,16],[18,14]].forEach(([x,z])=>{
+  const prisioneiro=Oficina3D.criarPersonagem({estilo:'prisioneiro',roupa:0xb8a888,
+    calca:0x8a7a62,pele:0xf0c8a0,cabelo:0xd8d3cc,sapato:0x6b5a42});
+  prisioneiro.grupo.position.set(x,0,z);
+  scene.add(prisioneiro.grupo);
+  prisioneiros.push({p:prisioneiro,resgatado:false,tempo:0});
+});
 function atualizarStatus(){
   const status=document.getElementById('status');
   if(status)status.textContent='❤️ '+Math.max(0,Math.round(vida))+' · 💣 '+granadas+' · 🪙 '+moedas;
@@ -154,7 +175,9 @@ addEventListener('wheel',e=>{distancia=Math.max(4,Math.min(15,distancia+e.deltaY
 const teclas={};
 addEventListener('keydown',e=>{teclas[e.code]=true;
   if(e.code==='Space')pular(); if(e.code==='KeyF')atirar();
-  if(e.code==='KeyE')entrarOuSair(); if(e.code==='KeyG')jogarGranada();});
+  if(e.code==='KeyE')entrarOuSair(); if(e.code==='KeyG')jogarGranada();
+  if(e.code==='KeyC')agachado=!agachado;
+  if(e.code==='KeyV')heroi.animador.definirAcao('faca',.5);});
 addEventListener('keyup',e=>teclas[e.code]=false);
 let analogico={x:0,y:0};
 const base=document.getElementById('analogico'),bola=document.getElementById('bola');
@@ -171,7 +194,7 @@ function moverAnalogico(e){
   analogico={x:dx/limite,y:dy/limite};
   bola.style.left=(34+dx)+'px';bola.style.top=(34+dy)+'px';
 }
-let vy=0,noChao=true;
+let vy=0,noChao=true,agachado=false;
 function pular(){if(noChao){vy=6.2;noChao=false;}}
 document.getElementById('pular').onclick=pular;
 const tiros=[];
@@ -274,7 +297,8 @@ function quadro(agora){
     vy-=16*dt;heroi.grupo.position.y+=vy*dt;
     if(heroi.grupo.position.y<=0){heroi.grupo.position.y=0;vy=0;noChao=true;}
   }
-  heroi.animador.atualizar(dt,{velocidade,noChao,velocidadeVertical:vy});
+  heroi.animador.atualizar(dt,{velocidade:agachado?0:velocidade,noChao,
+    velocidadeVertical:vy,acao:agachado&&!veiculoAtual?'agachar':undefined});
   // zumbis perseguem o herói pelo mundo
   let vivos=0;
   for(const z of zumbis){
@@ -301,6 +325,46 @@ function quadro(agora){
   }
   const placar=document.getElementById('placar');
   if(placar)placar.textContent='Zumbis: '+vivos;
+  for(const rebelde of rebeldes){
+    if(rebelde.vida<=0){rebelde.p.animador.atualizar(dt,{acao:'morte'});continue;}
+    const delta=heroi.grupo.position.clone().sub(rebelde.p.grupo.position);delta.y=0;
+    const distanciaRebelde=delta.length();
+    rebelde.p.grupo.rotation.y=Math.atan2(delta.x,delta.z);
+    if(distanciaRebelde>9){
+      rebelde.p.grupo.position.addScaledVector(delta.normalize(),rebelde.velocidade*dt);
+      rebelde.p.animador.atualizar(dt,{velocidade:rebelde.velocidade,noChao:true});
+    }else{
+      rebelde.p.animador.atualizar(dt,{velocidade:0,acao:'mirar',noChao:true});
+      if(!veiculoAtual&&agora-rebelde.ultimoTiro>1700){
+        rebelde.ultimoTiro=agora;
+        if(Math.random()<.55){vida-=6;atualizarStatus();
+          if(vida<=0){vida=100;heroi.grupo.position.set(0,0,0);atualizarStatus();}}
+      }
+    }
+    if(veiculoAtual&&Math.abs(veiculoAtual.velocidade)>4.5&&
+       veiculoAtual.obj.grupo.position.distanceTo(rebelde.p.grupo.position)<2.6){
+      rebelde.vida=0;moedas+=15;atualizarStatus();
+    }
+  }
+  for(const prisioneiro of prisioneiros){
+    if(!prisioneiro.resgatado){
+      prisioneiro.p.animador.atualizar(dt,{acao:'amarrado'});
+      if(heroi.grupo.position.distanceTo(prisioneiro.p.grupo.position)<2.1&&!veiculoAtual){
+        prisioneiro.resgatado=true;prisioneiro.tempo=4;
+        moedas+=50;granadas+=2;vida=Math.min(100,vida+30);atualizarStatus();
+      }
+    }else if(prisioneiro.tempo>0){
+      prisioneiro.tempo-=dt;
+      prisioneiro.p.animador.atualizar(dt,{acao:'resgatado'});
+      prisioneiro.p.grupo.rotation.y=Math.atan2(
+        heroi.grupo.position.x-prisioneiro.p.grupo.position.x,
+        heroi.grupo.position.z-prisioneiro.p.grupo.position.z);
+    }else{
+      prisioneiro.p.grupo.position.x+=dt*3.2;
+      prisioneiro.p.grupo.rotation.y=Math.PI/2;
+      prisioneiro.p.animador.atualizar(dt,{velocidade:3.2,noChao:true});
+    }
+  }
   for(const animal of animais){
     animal.tempo-=dt;
     const distanciaHeroi=animal.a.grupo.position.distanceTo(heroi.grupo.position);
@@ -355,6 +419,14 @@ function quadro(agora){
         z.vida--;acertou=true;
         if(z.vida<=0)z.p.grupo.rotation.x=-Math.PI/2;
         break;
+      }
+    }
+    if(!acertou)for(const rebelde of rebeldes){
+      if(rebelde.vida>0&&tiro.m.position.distanceTo(
+          rebelde.p.grupo.position.clone().add(new THREE.Vector3(0,1.35,0)))<.95){
+        rebelde.vida--;acertou=true;
+        if(rebelde.vida<=0)moedas+=15;
+        atualizarStatus();break;
       }
     }
     if(acertou||tiro.tempo>1.6){scene.remove(tiro.m);tiros.splice(i,1);}
