@@ -943,7 +943,96 @@ function criarAnimal(tipo) {
     partes.cabeca = cabeca;
     for (const x of [-.26, .28]) for (const z of [-.15, .15]) perna(x, z, .3, .06, pelo);
     esfera(grupo, .13, material(0xffffff, .95), .44, .5, 0);
+  } else if (tipo === 'javali') {
+    const pelo = material(0x5a4632, .95), escuro = material(0x2b2118, .9);
+    esfera(grupo, .42, pelo, 0, .58, 0, 1.5, 1, .92);
+    const cabeca = new THREE.Group(); cabeca.position.set(-.62, .58, 0); grupo.add(cabeca);
+    esfera(cabeca, .3, pelo, 0, 0, 0, 1.15, .9, .85);
+    esfera(cabeca, .17, material(0xc98a7a, .85), -.34, -.08, 0, .8, .75, .95);
+    for (const lado of [-1, 1]) {
+      esfera(cabeca, .045, escuro, -.18, .12, lado * .18);
+      const presa = peca(cabeca, new THREE.ConeGeometry(.05, .3, 10),
+        material(0xffffff, .6), -.3, -.12, lado * .17);
+      presa.rotation.z = -.7;
+      esfera(cabeca, .11, pelo, .12, .28, lado * .18, .7, 1, .45);
+    }
+    partes.cabeca = cabeca;
+    for (const x of [-.38, .4]) for (const z of [-.2, .2]) perna(x, z, .42, .075, pelo);
+    const cauda = capsula(grupo, .4, .035, escuro, .68, .72, 0);
+    cauda.rotation.z = -.7; partes.cauda = cauda;
+  } else if (tipo === 'cobra') {
+    const pele = material(0x3f7d4e, .75), claro = material(0xa8d86b, .8);
+    for (let i = 0; i < 7; i++)
+      esfera(grupo, .17 - i * .012, i % 2 ? claro : pele,
+        -.55 + i * .2, .16, Math.sin(i * 1.15) * .16, 1.25, .75, 1);
+    const cabeca = new THREE.Group(); cabeca.position.set(-.78, .34, 0); grupo.add(cabeca);
+    esfera(cabeca, .19, pele, 0, 0, 0, 1.3, .72, .95);
+    for (const lado of [-1, 1])
+      esfera(cabeca, .04, new THREE.MeshBasicMaterial({ color: 0xffd93c }),
+        -.14, .07, lado * .11);
+    const lingua = capsula(cabeca, .3, .018, material(0xd92b20, .7), -.34, -.03, 0);
+    lingua.rotation.z = Math.PI / 2;
+    partes.cabeca = cabeca;
+  } else if (tipo === 'passaro') {
+    const pena = material(0x5aa9e6, .85), claro = material(0xffffff, .9);
+    esfera(grupo, .24, pena, 0, 0, 0, 1.45, .95, .9);
+    esfera(grupo, .19, claro, -.08, -.1, 0, 1.25, .8, .8);
+    const cabeca = new THREE.Group(); cabeca.position.set(-.36, .14, 0); grupo.add(cabeca);
+    esfera(cabeca, .16, pena);
+    const bico = peca(cabeca, new THREE.ConeGeometry(.07, .28, 10),
+      material(0xf2a13c, .7), -.24, -.02, 0);
+    bico.rotation.z = Math.PI / 2;
+    for (const lado of [-1, 1])
+      esfera(cabeca, .035, material(0x22262d, .8), -.1, .05, lado * .12);
+    partes.cabeca = cabeca;
+    for (const lado of [-1, 1]) {
+      const asa = esfera(grupo, .3, pena, .08, .08, lado * .42, 1.35, .28, 1.55);
+      partes.asas.push(asa);
+    }
+    esfera(grupo, .16, pena, .42, .02, 0, 1.5, .3, 1.1);
+  } else if (tipo === 'peixe' || tipo === 'tubarao') {
+    const grande = tipo === 'tubarao';
+    const pele = material(grande ? 0x7d8a96 : 0xf2a13c, .65, .15),
+      claro = material(0xf2f0e8, .8);
+    const escala = grande ? 2.5 : 1;
+    esfera(grupo, .3 * escala, pele, 0, 0, 0, 1.9, .92, .62);
+    esfera(grupo, .26 * escala, claro, -.05, -.13 * escala, 0, 1.75, .72, .55);
+    const cabeca = new THREE.Group(); cabeca.position.set(-.52 * escala, 0, 0); grupo.add(cabeca);
+    for (const lado of [-1, 1])
+      esfera(cabeca, .045 * escala, material(0x111111, .8), -.12 * escala, .08 * escala, lado * .16 * escala);
+    if (grande) {
+      for (let i = 0; i < 7; i++) {
+        const dente = peca(cabeca, new THREE.ConeGeometry(.045, .16, 6),
+          material(0xffffff, .5), -.3, -.17, (i - 3) * .09);
+        dente.rotation.x = Math.PI;
+      }
+      const dorsal = peca(grupo, new THREE.ConeGeometry(.34, .85, 4), pele, .1, .62, 0);
+      dorsal.scale.z = .28;
+    }
+    partes.cabeca = cabeca;
+    const cauda = esfera(grupo, .3 * escala, pele, .72 * escala, 0, 0, 1.15, 1.35, .18);
+    partes.cauda = cauda;
+    for (const lado of [-1, 1]) {
+      const nadadeira = esfera(grupo, .2 * escala, pele, -.18 * escala, -.18 * escala,
+        lado * .3 * escala, 1.3, .28, .8);
+      nadadeira.rotation.x = lado * .6;
+      partes.asas.push(nadadeira);
+    }
+  } else if (tipo === 'tartaruga') {
+    const casco = material(0x4a6b3a, .8), pele = material(0x7da05e, .85);
+    esfera(grupo, .48, casco, 0, .18, 0, 1.25, .58, 1.05);
+    esfera(grupo, .4, material(0x6b8a4a, .85), 0, .3, 0, 1.15, .5, .95);
+    const cabeca = new THREE.Group(); cabeca.position.set(-.62, .16, 0); grupo.add(cabeca);
+    esfera(cabeca, .17, pele, 0, 0, 0, 1.2, .85, .85);
+    for (const lado of [-1, 1])
+      esfera(cabeca, .035, material(0x111111, .8), -.13, .05, lado * .11);
+    partes.cabeca = cabeca;
+    for (const x of [-.38, .4]) for (const z of [-.42, .42]) {
+      const nadadeira = esfera(grupo, .2, pele, x, .05, z, 1.25, .3, .8);
+      partes.asas.push(nadadeira);
+    }
   } else { // pombo
+
     const pena = material(0x9aa5ad, .9), escuro = material(0x4a5560, .9),
       bico = material(0x6b4a2f, .8), olho = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
     esfera(grupo, .26, pena, 0, .42, 0, 1.35, 1, .9);
@@ -1035,6 +1124,99 @@ function criarTanqueLeve(opcoes) {
   };
 }
 
+
+/* ---------- Armas visíveis na mão ---------- */
+function criarArma(tipo) {
+  const grupo = new THREE.Group(); grupo.name = 'Arma-' + tipo;
+  const escuro = material(0x24262b, .45, .55), metal = material(0x9aa2a8, .3, .85),
+    madeira = material(0x7a4a2b, .8), lamina = material(0xd7dde2, .18, .95);
+  if (tipo === 'faca' || tipo === 'facao' || tipo === 'espada') {
+    const comprimento = tipo === 'faca' ? .42 : tipo === 'facao' ? .72 : .95;
+    const cabo = capsula(grupo, .24, .04, madeira, 0, -.1, 0);
+    const guarda = peca(grupo, new THREE.BoxGeometry(.2, .045, .07), metal, 0, .04, 0);
+    const laminaMesh = peca(grupo,
+      new THREE.CylinderGeometry(.008, .055, comprimento, 4), lamina,
+      0, .06 + comprimento / 2, 0);
+    laminaMesh.scale.z = .32;
+    if (tipo === 'facao') laminaMesh.rotation.z = .08;
+  } else {
+    const corpo = peca(grupo, new THREE.BoxGeometry(.16, .2, 1.05), escuro, 0, 0, -.18);
+    const cano = capsula(grupo, .62, .045, metal, 0, .045, -.92);
+    cano.rotation.x = Math.PI / 2;
+    const boca = capsula(grupo, .14, .07, escuro, 0, .045, -1.24);
+    boca.rotation.x = Math.PI / 2;
+    const coronha = peca(grupo, new THREE.BoxGeometry(.13, .3, .42), madeira, 0, -.08, .48);
+    coronha.rotation.x = .28;
+    const carregador = peca(grupo, new THREE.BoxGeometry(.11, .42, .18), escuro, 0, -.3, -.22);
+    carregador.rotation.x = .22;
+    const mira = peca(grupo, new THREE.TorusGeometry(.085, .028, 10, 24), escuro, 0, .2, -.32);
+    const empunhadura = peca(grupo, new THREE.BoxGeometry(.11, .3, .14), madeira, 0, -.24, .14);
+    empunhadura.rotation.x = .35;
+    const guardaMao = peca(grupo, new THREE.BoxGeometry(.15, .17, .5), madeira, 0, -.03, -.58);
+  }
+  grupo.userData.boca = new THREE.Vector3(0, .045, -1.34);
+  return grupo;
+}
+
+/* ---------- Embarcações ---------- */
+function criarEmbarcacao(tipo) {
+  const grupo = new THREE.Group(); grupo.name = 'Embarcacao-' + tipo;
+  const cascoCor = tipo === 'navio' ? 0x46536b : tipo === 'lancha' ? 0xe8e6df :
+    tipo === 'jetski' ? 0xc23b2e : tipo === 'prancha' ? 0x5ee0ff : 0x8a6b42;
+  const casco = material(cascoCor, .5, .2), escuro = material(0x24262b, .6, .3),
+    madeira = material(0x9a6b42, .85), branco = material(0xf2f0e8, .55),
+    vidro = material(0xbfe0ea, .15, .4);
+  if (tipo === 'prancha') {
+    const prancha = esfera(grupo, .5, casco, 0, .08, 0, .72, .16, 4.4);
+    esfera(grupo, .42, material(0xffd93c, .6), 0, .14, -.5, .62, .1, 2.6);
+    return { grupo, girarRodas: function () {} };
+  }
+  const escala = tipo === 'navio' ? 3.1 : tipo === 'lancha' ? 1.25 : tipo === 'jetski' ? .72 : 1;
+  const corpo = esfera(grupo, 1, casco, 0, .45, 0, 1.05 * escala, .55 * escala, 2.6 * escala);
+  const proa = peca(grupo, new THREE.ConeGeometry(.95 * escala, 1.5 * escala, 4),
+    casco, 0, .5, -2.85 * escala);
+  proa.rotation.x = -Math.PI / 2; proa.rotation.y = Math.PI / 4; proa.scale.y = .62;
+  esfera(grupo, .88, madeira, 0, .82 * escala, .25 * escala,
+    .92 * escala, .28 * escala, 2.25 * escala);
+  if (tipo === 'jetski') {
+    esfera(grupo, .55, escuro, 0, .95, .55, .75, .42, 1.7);
+    const guidom = capsula(grupo, .85, .05, escuro, 0, 1.25, -.75);
+    guidom.rotation.z = Math.PI / 2;
+    capsula(grupo, .55, .06, escuro, 0, 1.0, -.68).rotation.x = .5;
+  } else if (tipo === 'barco') {
+    const mastro = capsula(grupo, 3.4, .06, madeira, 0, 2.4, -.4);
+    const vela = peca(grupo, new THREE.ConeGeometry(1.15, 2.7, 3),
+      material(0xffffff, .9), .55, 2.45, -.35);
+    vela.scale.z = .12; vela.rotation.z = .18;
+    for (const z of [-1.2, .2, 1.5])
+      peca(grupo, new THREE.BoxGeometry(1.45, .12, .42), madeira, 0, .92, z);
+  } else {
+    const cabine = peca(grupo, new THREE.BoxGeometry(1.45 * escala, .95 * escala, 1.7 * escala),
+      branco, 0, 1.35 * escala, .45 * escala);
+    const parabrisa = peca(grupo, new THREE.BoxGeometry(1.3 * escala, .62 * escala, .08),
+      vidro, 0, 1.5 * escala, -.45 * escala);
+    parabrisa.rotation.x = -.28;
+    for (const lado of [-1, 1])
+      peca(grupo, new THREE.BoxGeometry(.06, .5 * escala, 1.25 * escala),
+        vidro, lado * .75 * escala, 1.45 * escala, .45 * escala);
+    if (tipo === 'navio') {
+      for (const z of [-4.6, 3.8]) {
+        capsula(grupo, 3.2, .09, escuro, 0, 3.4, z);
+        esfera(grupo, .22, new THREE.MeshBasicMaterial({ color: 0xff2e2e }), 0, 5.1, z);
+      }
+      for (let i = 0; i < 6; i++)
+        peca(grupo, new THREE.BoxGeometry(1.15, .85, 1.15),
+          material([0xc23b2e, 0x1f6fb2, 0x3f7d4e][i % 3], .7),
+          (i % 2 ? .75 : -.75), 1.55, -2.6 + Math.floor(i / 2) * 1.35);
+      const chamine = capsula(grupo, 1.7, .42, escuro, 0, 3.2, 2.4);
+    } else {
+      const motor = peca(grupo, new THREE.BoxGeometry(.55, .85, .45), escuro, 0, .75, 2.75);
+      esfera(grupo, .16, new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), 0, 1.05, -2.45, 1, 1, .5);
+    }
+  }
+  return { grupo, girarRodas: function () {} };
+}
+
 /* Renderização de qualidade: mesma receita em todos os projetos */
 function prepararRenderizador(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -1065,9 +1247,9 @@ function iluminarCena(cena, alvo) {
 }
 
 global.Oficina3D = {
-  versao: '3.4.0', PADRAO,
+  versao: '3.5.0', PADRAO,
   criarPersonagem, analisarImagem, paletaDaImagem, imagemParaPersonagem,
   imagemParaVoxels, capturarQuadro, reconstruirVolume, voxelsParaObjeto,
-  exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante, criarMoto, criarAnimal, criarTanqueLeve
+  exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante, criarMoto, criarAnimal, criarTanqueLeve, criarArma, criarEmbarcacao
 };
 })(typeof window !== 'undefined' ? window : this);
