@@ -41,6 +41,10 @@
   overflow:hidden;pointer-events:none;z-index:4;display:none}
  .barraVida i{display:block;height:100%;background:#43d94f;transition:width .18s}
  .barraVida b{display:block;height:100%;background:#43d94f;transition:width .18s}
+ #navegacao{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;
+  transform:translateX(-50%);background:rgba(8,18,38,.82);color:#fff;
+  padding:8px 14px;border-radius:999px;font-size:14px;z-index:6;display:none;
+  user-select:none;-webkit-user-select:none;white-space:nowrap}
  #agua{position:fixed;inset:0;background:rgba(0,90,150,.38);pointer-events:none;
   z-index:3;display:none}
  #analogico{position:fixed;left:calc(16px + env(safe-area-inset-left));
@@ -57,15 +61,15 @@
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="agua"></div><div id="mira">＋</div>
+<div id="navegacao"></div><div id="agua"></div><div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
-<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button></div>
+<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
@@ -337,6 +341,7 @@ corpoCeleste('Júpiter',250,580,150,38,0xd8b48a,40,false);
 corpoCeleste('Saturno',-320,720,-260,32,0xe3cf9f,17,true);
 corpoCeleste('Urano',330,840,-320,24,0x8fd8d8,14,false);
 corpoCeleste('Netuno',-120,980,330,23,0x3f6fd8,18,false);
+corpoCeleste('Plutão',430,1180,430,12,0xd8b48f,1,false);
 const sol=new THREE.Group();sol.position.set(0,620,-560);
 const esferaSol=new THREE.Mesh(new THREE.SphereGeometry(72,48,36),
   new THREE.MeshBasicMaterial({color:0xffc93c}));
@@ -422,6 +427,71 @@ veiculos.push(
  {obj:navio,nome:'navio',maxima:10,aceleracao:3,raio:11,angulo:0,velocidade:0,agua:true},
  {obj:jetski,nome:'jet-ski',maxima:26,aceleracao:16,raio:2.4,angulo:0,velocidade:0,agua:true,montado:true},
  {obj:prancha,nome:'prancha de surfe',maxima:15,aceleracao:9,raio:2.2,angulo:0,velocidade:0,agua:true,montado:true});
+// base de lançamento estilo SpaceX no deserto, a oeste de San Andreas
+const baseX=-118,baseZ=-58;
+chaoBioma(46,40,baseX,baseZ,0x9aa2a8,.06);
+const plataforma=new THREE.Mesh(new THREE.CylinderGeometry(7,8,1.1,32),
+  new THREE.MeshStandardMaterial({color:0x59636c,roughness:.7,metalness:.4}));
+plataforma.position.set(baseX,.55,baseZ);plataforma.receiveShadow=true;scene.add(plataforma);
+registrarSolido(baseX,baseZ,12,12,1.1);
+const torreLancamento=new THREE.Group();torreLancamento.position.set(baseX+6.5,0,baseZ);
+for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+  const viga=new THREE.Mesh(new THREE.BoxGeometry(.45,30,.45),
+    new THREE.MeshStandardMaterial({color:0xd8dde2,roughness:.5,metalness:.6}));
+  viga.position.set(x,15,z);torreLancamento.add(viga);
+}
+for(let i=0;i<8;i++){
+  const nivel=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,2.8),
+    new THREE.MeshStandardMaterial({color:0x8a949e,roughness:.6,metalness:.5}));
+  nivel.position.y=2+i*3.8;torreLancamento.add(nivel);
+}
+const bracoTorre=new THREE.Mesh(new THREE.BoxGeometry(6,.6,.8),
+  new THREE.MeshStandardMaterial({color:0xd8dde2,roughness:.5,metalness:.6}));
+bracoTorre.position.set(-3.6,24,0);torreLancamento.add(bracoTorre);
+scene.add(torreLancamento);
+registrarSolido(baseX+6.5,baseZ,2.8,2.8,30);
+const hangar=new THREE.Mesh(new THREE.BoxGeometry(20,8,14),
+  new THREE.MeshStandardMaterial({color:0xe8e6df,roughness:.8}));
+hangar.position.set(baseX-2,4,baseZ+17);hangar.castShadow=hangar.receiveShadow=true;scene.add(hangar);
+registrarSolido(baseX-2,baseZ+17,20,14,8);
+(function placaSpaceX(){
+  const tela=document.createElement('canvas');tela.width=1024;tela.height=192;
+  const ctx=tela.getContext('2d');
+  ctx.fillStyle='#0b1d33';ctx.fillRect(0,0,1024,192);
+  ctx.fillStyle='#ffffff';ctx.font='bold 104px Arial';ctx.textAlign='center';
+  ctx.fillText('SPACEX',512,122);
+  const placa=new THREE.Mesh(new THREE.BoxGeometry(16,3,.35),
+    new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(tela),roughness:.7}));
+  placa.position.set(baseX-2,6.2,baseZ+9.8);scene.add(placa);
+})();
+const fogueteGrupo=new THREE.Group();
+const corpoFoguete=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.75,17,28),
+  new THREE.MeshStandardMaterial({color:0xf2f0e8,roughness:.35,metalness:.35}));
+corpoFoguete.position.y=10.5;corpoFoguete.castShadow=true;fogueteGrupo.add(corpoFoguete);
+const narizFoguete=new THREE.Mesh(new THREE.ConeGeometry(1.55,5.2,28),
+  new THREE.MeshStandardMaterial({color:0x22262d,roughness:.4,metalness:.5}));
+narizFoguete.position.y=21.6;fogueteGrupo.add(narizFoguete);
+const janelaFoguete=new THREE.Mesh(new THREE.SphereGeometry(.62,20,16),
+  new THREE.MeshStandardMaterial({color:0x9fd8f2,roughness:.1,metalness:.3}));
+janelaFoguete.position.set(0,17.6,1.35);fogueteGrupo.add(janelaFoguete);
+for(let i=0;i<3;i++){
+  const aleta=new THREE.Mesh(new THREE.BoxGeometry(.28,4.6,2.1),
+    new THREE.MeshStandardMaterial({color:0x22262d,roughness:.5,metalness:.5}));
+  const angulo=i*Math.PI*2/3;
+  aleta.position.set(Math.sin(angulo)*2,3.4,Math.cos(angulo)*2);
+  aleta.rotation.y=angulo;fogueteGrupo.add(aleta);
+}
+const chamaFoguete=new THREE.Mesh(new THREE.ConeGeometry(1.45,7.5,24),
+  new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.94}));
+chamaFoguete.position.y=-1.6;chamaFoguete.rotation.x=Math.PI;chamaFoguete.visible=false;
+fogueteGrupo.add(chamaFoguete);
+const fumacaFoguete=new THREE.Mesh(new THREE.SphereGeometry(3.2,20,16),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));
+fumacaFoguete.position.y=.6;fumacaFoguete.scale.y=.45;fumacaFoguete.visible=false;
+fogueteGrupo.add(fumacaFoguete);
+fogueteGrupo.position.set(baseX,1.1,baseZ);scene.add(fogueteGrupo);
+veiculos.push({obj:{grupo:fogueteGrupo,girarRodas:function(){}},nome:'foguete',
+  maxima:60,aceleracao:20,raio:6,angulo:0,velocidade:0,foguete:true,vyFoguete:0});
 let veiculoAtual=null;
 const animais=[];
 [['cachorro',2],['galinha',5],['coelho',1],['pombo',4]].forEach(([tipo,quantidade])=>{
@@ -542,6 +612,13 @@ function atualizarStatus(){
 
 // câmera livre estilo Black/Oficina: arrastar gira ao redor do herói
 let yaw=.6,pitch=.32,distancia=8.5,dedoCamera=null,ultimoX=0,ultimoY=0;
+let cameraVeiculo=0; // 0 perto, 1 longe, 2 cabine (inspiração GTA)
+const nomesCamera=['📷 Câmera perto','📷 Câmera longe','📷 Câmera cabine'];
+function trocarCamera(){
+  cameraVeiculo=(cameraVeiculo+1)%3;
+  const hudTexto=document.getElementById('placar');
+  if(hudTexto)hudTexto.textContent=nomesCamera[cameraVeiculo];
+}
 canvas.addEventListener('pointerdown',e=>{
   if(dedoCamera!==null)return;
   dedoCamera=e.pointerId;ultimoX=e.clientX;ultimoY=e.clientY;
@@ -561,7 +638,7 @@ addEventListener('keydown',e=>{teclas[e.code]=true;
   if(e.code==='Space')pular(); if(e.code==='KeyF')atirar();
   if(e.code==='KeyE')entrarOuSair(); if(e.code==='KeyG')jogarGranada();
   if(e.code==='KeyC')agachado=!agachado;
-  if(e.code==='KeyV')golpeFacao();});
+  if(e.code==='KeyV')golpeFacao(); if(e.code==='KeyK')trocarCamera();});
 addEventListener('keyup',e=>teclas[e.code]=false);
 let analogico={x:0,y:0};
 const base=document.getElementById('analogico'),bola=document.getElementById('bola');
@@ -683,6 +760,15 @@ function golpeFacao(){
   }
 }
 document.getElementById('faca').onclick=golpeFacao;
+document.getElementById('camera').onclick=trocarCamera;
+// navegação espacial até Plutão: 🧭 troca o destino
+const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.position})),
+  {nome:'Terra · San Andreas',pos:()=>new THREE.Vector3(7.5,0,7.5)},
+  {nome:'Sol',pos:()=>sol.position}];
+let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
+document.getElementById('navegar').onclick=()=>{
+  indiceNav=(indiceNav+1)%destinosNav.length;
+};
 document.querySelectorAll('#botoes button,#recolher').forEach(botao=>{
   // Um toque gera pointerdown e depois click: a ação roda uma vez só,
   // no instante do toque. O click seguinte é ignorado; click de teclado
@@ -733,7 +819,34 @@ function quadro(agora){
     agachado&&!veiculoAtual?2.3:correndo?7.4:4.3;
   const comprimento=Math.hypot(frente,lado);
   let velocidade=0;
-  if(veiculoAtual){
+  if(veiculoAtual&&veiculoAtual.foguete){
+    const v=veiculoAtual,posF=v.obj.grupo.position;
+    const empuxo=(segurandoPulo||teclas.Space||frente>.25)?1:0;
+    const gravidadeF=posF.y>130?1.2:9.5;
+    v.vyFoguete+=(empuxo*(26+Math.min(70,posF.y*.09))-gravidadeF)*dt;
+    v.vyFoguete=Math.max(-26,Math.min(88,v.vyFoguete));
+    posF.y+=v.vyFoguete*dt;
+    const velocidadeHorizontal=posF.y>130?52:11;
+    posF.x+=(Math.cos(yaw)*lado-Math.sin(yaw)*Math.max(0,frente)*.35)*velocidadeHorizontal*dt;
+    posF.z+=(-Math.sin(yaw)*lado-Math.cos(yaw)*Math.max(0,frente)*.35)*velocidadeHorizontal*dt;
+    let soloF=alturaTerreno(posF.x,posF.z);
+    for(const corpo of corposCelestes){
+      const dx=posF.x-corpo.grupo.position.x,dz=posF.z-corpo.grupo.position.z;
+      if(Math.hypot(dx,dz)<corpo.raio)
+        soloF=Math.max(soloF,corpo.grupo.position.y+
+          Math.sqrt(Math.max(0,corpo.raio**2-dx*dx-dz*dz)));
+    }
+    if(posF.y<=soloF+1.1&&v.vyFoguete<0){posF.y=soloF+1.1;v.vyFoguete=0;}
+    posF.x=Math.max(-700,Math.min(700,posF.x));
+    posF.z=Math.max(-700,Math.min(700,posF.z));
+    v.obj.grupo.rotation.z=-lado*.22;
+    v.obj.grupo.rotation.x=frente*.16;
+    chamaFoguete.visible=empuxo>0;
+    if(empuxo)chamaFoguete.scale.y=1+Math.sin(agora*.05)*.3;
+    fumacaFoguete.visible=empuxo>0&&posF.y<26;
+    heroi.grupo.position.copy(posF).add(new THREE.Vector3(0,15.5,0));
+    velocidade=Math.abs(v.vyFoguete);frente=0;lado=0;
+  }else if(veiculoAtual){
     const v=veiculoAtual;
     v.velocidade+=frente*v.aceleracao*dt;
     v.velocidade*=Math.pow(.35,dt);
@@ -1139,11 +1252,41 @@ function quadro(agora){
   // câmera sobre o ombro, livre ao redor, olhando para o herói
   const foco=veiculoAtual?veiculoAtual.obj.grupo.position:heroi.grupo.position;
   const alvo=foco.clone().add(new THREE.Vector3(0,veiculoAtual?2.3:1.75,0));
-  camera.position.set(
-    alvo.x+Math.sin(yaw)*Math.cos(pitch)*distancia,
-    alvo.y+Math.sin(pitch)*distancia,
-    alvo.z+Math.cos(yaw)*Math.cos(pitch)*distancia);
-  camera.lookAt(alvo.x-Math.sin(yaw)*2.2,alvo.y-.15,alvo.z-Math.cos(yaw)*2.2);
+  if(veiculoAtual&&cameraVeiculo===2){
+    const v=veiculoAtual,posV=v.obj.grupo.position;
+    const frenteV=v.foguete?new THREE.Vector3(-Math.sin(yaw),.25,-Math.cos(yaw)):
+      new THREE.Vector3(-Math.sin(v.angulo),0,-Math.cos(v.angulo));
+    const alturaCabine=v.foguete?17.6:v.nome==='navio'?5.2:1.75;
+    camera.position.copy(posV).add(new THREE.Vector3(0,alturaCabine,0))
+      .add(frenteV.clone().multiplyScalar(v.foguete?1.8:1.15));
+    camera.lookAt(camera.position.clone().add(frenteV.multiplyScalar(24))
+      .add(new THREE.Vector3(0,-.6,0)));
+  }else{
+    const distanciaCamera=veiculoAtual?(cameraVeiculo===1?15.5:7.2):distancia;
+    const pitchCamera=veiculoAtual?(cameraVeiculo===1?.46:.3):pitch;
+    const destinoCamera=new THREE.Vector3(
+      alvo.x+Math.sin(yaw)*Math.cos(pitchCamera)*distanciaCamera,
+      alvo.y+Math.sin(pitchCamera)*distanciaCamera,
+      alvo.z+Math.cos(yaw)*Math.cos(pitchCamera)*distanciaCamera);
+    camera.position.lerp(destinoCamera,Math.min(1,dt*7));
+    camera.lookAt(alvo.x-Math.sin(yaw)*2.2,alvo.y-.15,alvo.z-Math.cos(yaw)*2.2);
+  }
+  // painel de navegação espacial
+  const painelNav=document.getElementById('navegacao');
+  const mostrarNav=heroi.grupo.position.y>90||(veiculoAtual&&veiculoAtual.foguete);
+  painelNav.style.display=mostrarNav?'block':'none';
+  if(mostrarNav){
+    const destino=destinosNav[indiceNav],posDestino=destino.pos();
+    const deltaNav=posDestino.clone().sub(heroi.grupo.position);
+    const distanciaNav=Math.round(deltaNav.length());
+    const anguloNav=Math.atan2(-deltaNav.x,-deltaNav.z);
+    let diferenca=anguloNav-yaw;
+    while(diferenca>Math.PI)diferenca-=Math.PI*2;
+    while(diferenca<-Math.PI)diferenca+=Math.PI*2;
+    const seta=Math.abs(diferenca)<.35?'⬆️':diferenca>0?'⬅️':'➡️';
+    const vertical=deltaNav.y>18?' · subir ⬆':deltaNav.y<-18?' · descer ⬇':' · na altura ✓';
+    painelNav.textContent='🧭 '+destino.nome+' '+seta+' '+distanciaNav+' m'+vertical;
+  }
   renderer.render(scene,camera);
 }
 requestAnimationFrame(quadro);
