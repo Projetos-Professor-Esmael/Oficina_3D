@@ -5,26 +5,60 @@
 <style>
  html,body{margin:0;height:100%;overflow:hidden;background:#9fc7e8;font-family:system-ui}
  #c{width:100%;height:100%;display:block;touch-action:none}
- #hud{position:fixed;top:10px;left:10px;background:rgba(10,25,40,.72);color:#fff;
-  padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.5;max-width:78vw}
+ #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));
+  left:calc(10px + env(safe-area-inset-left));background:rgba(10,25,40,.78);color:#fff;
+  padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.5;max-width:min(78vw,430px);
+  z-index:5;user-select:none;-webkit-user-select:none}
+ #hudCabecalho{display:flex;align-items:center;justify-content:space-between;gap:14px}
+ #recolher{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;
+  min-width:42px;min-height:38px;font-size:18px;cursor:pointer;touch-action:manipulation}
+ #hud.recolhido #hudTexto{display:none}
+ #hud.recolhido{padding:8px 10px}
  #mira{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;
   font-size:26px;text-shadow:0 0 6px #000;pointer-events:none}
- #botoes{position:fixed;right:14px;bottom:18px;display:flex;gap:10px}
- #botoes button{width:64px;height:64px;border-radius:50%;border:0;font-size:26px;
-  background:rgba(255,255,255,.88);box-shadow:0 4px 14px rgba(0,0,0,.3)}
- #analogico{position:fixed;left:18px;bottom:18px;width:118px;height:118px;border-radius:50%;
-  background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6);touch-action:none}
+ #botoes{position:fixed;right:calc(12px + env(safe-area-inset-right));
+  bottom:calc(16px + env(safe-area-inset-bottom));display:grid;
+  grid-template-columns:repeat(3,62px);gap:10px;z-index:5}
+ #botoes button{width:62px;height:62px;border-radius:50%;border:0;font-size:25px;
+  background:rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(0,0,0,.3);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+ #botoes button:active{transform:scale(.93);background:#ffe45e}
+ #botoes button.ativo{background:#7dd87d}
+ @media (max-width:560px){
+  #hud{font-size:13px;max-width:calc(100vw - 20px)}
+  #botoes{grid-template-columns:repeat(3,56px);gap:8px}
+  #botoes button{width:56px;height:56px;font-size:23px}
+  #analogico{width:112px;height:112px}
+ }
+ @media (orientation:landscape) and (max-height:520px){
+  #hud{font-size:12px;line-height:1.35}
+  #botoes{grid-template-columns:repeat(3,52px);gap:7px}
+  #botoes button{width:52px;height:52px;font-size:21px}
+  #analogico{width:96px;height:96px}
+ }
+ #analogico{position:fixed;left:calc(16px + env(safe-area-inset-left));
+  bottom:calc(16px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;
+  background:rgba(255,255,255,.25);border:2px solid rgba(255,255,255,.6);touch-action:none;z-index:5;
+  user-select:none;-webkit-user-select:none}
  #bola{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;
   background:rgba(255,255,255,.9)}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="hud">🎮 <b>Metal Slug — mundo aberto</b><br>
-Arraste na tela: girar a câmera ao redor (estilo Black/Oficina)<br>
-WASD ou analógico: andar para qualquer lado · Shift: correr<br>
-Espaço: pular · F ou 🔫: atirar · G ou 💣: granada<br>Perto do caminhão, moto ou tanque: E ou 🚪 entrar/sair · C: agachar · V: faca<br>Resgate os prisioneiros amarrados encostando neles<br><span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span></div>
+<div id="hud">
+ <div id="hudCabecalho"><b>🎮 Metal Slug — mundo aberto</b>
+ <button id="recolher" aria-label="Recolher orientações">▾</button></div>
+ <div id="hudTexto">
+ 📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
+ Arraste no lado direito da tela: girar a câmera ao redor<br>
+ 🔫 atira · 💣 granada · ⬆️ pula · 🚪 entra/sai do veículo<br>
+ 🧎 agacha · 🗡️ faca · Resgate os prisioneiros encostando neles<br>
+ <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
+ </div>
+ <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
+</div>
 <div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
-<div id="botoes"><button id="entrar">🚪</button><button id="granada">💣</button><button id="pular">⬆️</button><button id="atirar">🔫</button></div>
+<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
@@ -243,6 +277,40 @@ function jogarGranada(){
   heroi.animador.definirAcao('acenar',.4);
 }
 document.getElementById('granada').onclick=jogarGranada;
+const hud=document.getElementById('hud');
+const botaoRecolher=document.getElementById('recolher');
+function definirHud(recolhido){
+  hud.classList.toggle('recolhido',recolhido);
+  botaoRecolher.textContent=recolhido?'▸':'▾';
+  botaoRecolher.setAttribute('aria-label',
+    recolhido?'Mostrar orientações':'Recolher orientações');
+}
+botaoRecolher.onclick=()=>definirHud(!hud.classList.contains('recolhido'));
+if(matchMedia('(pointer:coarse)').matches||innerWidth<700){
+  setTimeout(()=>definirHud(true),6000);
+}
+const botaoAgachar=document.getElementById('agachar');
+botaoAgachar.onclick=()=>{
+  agachado=!agachado;
+  botaoAgachar.classList.toggle('ativo',agachado);
+};
+document.getElementById('faca').onclick=()=>{
+  heroi.animador.definirAcao('faca',.5);
+  for(const rebelde of rebeldes){
+    if(rebelde.vida>0&&heroi.grupo.position.distanceTo(rebelde.p.grupo.position)<2){
+      rebelde.vida=0;moedas+=15;atualizarStatus();
+    }
+  }
+  for(const z of zumbis){
+    if(z.vida>0&&heroi.grupo.position.distanceTo(z.p.grupo.position)<2){
+      z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;atualizarStatus();
+    }
+  }
+};
+document.querySelectorAll('#botoes button').forEach(botao=>{
+  botao.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+  botao.addEventListener('contextmenu',e=>e.preventDefault());
+});
 
 function redimensionar(){
   renderer.setSize(innerWidth,innerHeight);
