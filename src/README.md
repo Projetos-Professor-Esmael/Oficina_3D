@@ -57,3 +57,12 @@ repositório Metal Slug numa versão nova, sem tocar nas versões atuais.
 - Sombras suaves de 4096, luz de contorno e correção de cor de cinema
 - Geometria fina (esferas de 40×30, cápsulas de 28 lados) e materiais
   com rugosidade própria por tecido, pele, metal e brilho neon
+
+## Direção visual v3
+
+O padrão da Oficina é o personagem estilizado suave das referências de
+Esmael: proporções esguias, cabeça grande com cabelo, barba, orelhas e
+olhos ovais, camiseta torneada, braços e pernas afunilados, mãos com
+dedos e sapatos — nada de blocos. O estilo `professor` é o modelo-base;
+o botão Malha mostra a topologia em wireframe, como nos programas de
+modelagem. UV e textura pintada são o próximo degrau dessa direção.
