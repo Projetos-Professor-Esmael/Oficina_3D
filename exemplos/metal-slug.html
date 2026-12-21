@@ -495,9 +495,20 @@ function golpeFacao(){
 }
 document.getElementById('faca').onclick=golpeFacao;
 document.querySelectorAll('#botoes button,#recolher').forEach(botao=>{
+  // Um toque gera pointerdown e depois click: a ação roda uma vez só,
+  // no instante do toque. O click seguinte é ignorado; click de teclado
+  // (sem pointerdown antes) continua funcionando.
+  const acao=botao.onclick;
+  botao.onclick=null;
+  let ultimoToque=0;
   botao.addEventListener('pointerdown',e=>{
     e.preventDefault();e.stopPropagation();
-    if(botao.onclick)botao.onclick(e);
+    ultimoToque=performance.now();
+    if(acao)acao(e);
+  });
+  botao.addEventListener('click',e=>{
+    e.preventDefault();e.stopPropagation();
+    if(performance.now()-ultimoToque>700&&acao)acao(e);
   });
   botao.addEventListener('contextmenu',e=>e.preventDefault());
 });
