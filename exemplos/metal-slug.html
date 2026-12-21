@@ -298,12 +298,13 @@ function campoEstrelas(quantidade,raio,tamanho,faixa){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(posicoes,3));
   const pontos=new THREE.Points(geo,new THREE.PointsMaterial({
-    color:faixa?0xcfe4ff:0xffffff,size:tamanho,sizeAttenuation:false,
-    transparent:true,opacity:faixa?.75:.95}));
+    color:0xffffff,size:tamanho,sizeAttenuation:false,fog:false,
+    transparent:true,opacity:faixa?.9:1,depthWrite:false}));
   scene.add(pontos);return pontos;
 }
-campoEstrelas(4200,1500,1.6,false);
-campoEstrelas(3200,1250,2.4,true);
+campoEstrelas(6500,1600,2.2,false);
+campoEstrelas(4500,1350,3.2,true);
+campoEstrelas(900,1500,4.2,false);
 // Sistema solar em escala de jogo, acima de San Andreas
 const corposCelestes=[];
 function corpoCeleste(nome,x,y,z,raio,cor,gravidade,anel){
@@ -853,8 +854,7 @@ function quadro(agora){
     scene.fog.near=noEspaco?500:45;scene.fog.far=noEspaco?3200:110;}
   distancia=noEspaco?13:8.5;
   voando=false;
-  if(temMochila&&!veiculoAtual&&(segurandoPulo||teclas.Space)&&combustivel>0&&
-     !noMar(heroi.grupo.position.x,heroi.grupo.position.z)){
+  if(temMochila&&!veiculoAtual&&(segurandoPulo||teclas.Space)&&combustivel>0){
     const velocidadeSubida=Math.min(7.2+heroi.grupo.position.y*.09,58);
     vy=Math.min(vy+(34+heroi.grupo.position.y*.22)*dt,velocidadeSubida);
     noChao=false;voando=true;
@@ -872,7 +872,7 @@ function quadro(agora){
     chama.visible=voando;
     if(voando)chama.scale.y=1+Math.sin(agora*.045+i*2)*.35;
   });
-  if(noMar(heroi.grupo.position.x,heroi.grupo.position.z)&&!veiculoAtual){
+  if(noMar(heroi.grupo.position.x,heroi.grupo.position.z)&&!veiculoAtual&&!voando&&heroi.grupo.position.y<.4){
     vy=0;
   }else if(!noChao||vy!==0||heroi.grupo.position.y>soloAtual+.02){
     if(!voando)vy-=gravidadeAtual*dt;
@@ -1044,7 +1044,7 @@ function quadro(agora){
   }
   // nadar e mergulhar: no mar o herói flutua; agachar mergulha
   const posHeroi=heroi.grupo.position;
-  const nadando=!veiculoAtual&&noMar(posHeroi.x,posHeroi.z);
+  const nadando=!veiculoAtual&&!voando&&posHeroi.y<.4&&noMar(posHeroi.x,posHeroi.z);
   if(nadando){
     const profundidade=agachado?-2.35:-.55;
     posHeroi.y+=(profundidade-posHeroi.y)*Math.min(1,dt*2.2);
