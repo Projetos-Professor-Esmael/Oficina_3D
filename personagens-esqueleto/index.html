@@ -68,6 +68,7 @@ button.dark{background:linear-gradient(180deg,#405a7d,#22314e);box-shadow:0 4px 
  <div class="row">
   <button data-style="soldier">🪖 Soldado</button><button data-style="explorer">🧭 Explorador</button>
   <button data-style="robot">🤖 Robô</button><button data-style="hero">⭐ Herói</button>
+  <button data-style="neon">💚 Neon Noturno</button>
  </div>
  <h2>ESQUELETO</h2>
  <div class="row">
@@ -78,7 +79,8 @@ button.dark{background:linear-gradient(180deg,#405a7d,#22314e);box-shadow:0 4px 
  <h2>🖼️ IMAGEM → 3D</h2>
  <label class="fileBtn">Enviar imagem<input id="imageFile" type="file" accept="image/*"></label>
  <label>Profundidade <span id="depthValue">0.45</span><input id="depth" type="range" min="0.1" max="1" step="0.05" value="0.45"></label>
- <label>Detalhe <span id="detailValue">56</span><input id="detail" type="range" min="28" max="84" step="4" value="56"></label>
+ <label>Detalhe <span id="detailValue">72</span><input id="detail" type="range" min="28" max="96" step="4" value="72"></label>
+ <label style="display:flex;gap:8px;align-items:center"><input id="imageAsCharacter" type="checkbox" checked style="width:20px;height:20px"> Se a imagem for um personagem, vestir as cores dele no esqueleto jogável</label>
  <h2>📷 ESCANER 360°</h2>
  <p style="font-size:11px;line-height:1.45;margin:4px 0">Coloque o objeto sobre fundo liso, gire ele devagar uma volta completa e capture 12 fotos, uma a cada 30°. Ou envie um vídeo girando o objeto.</p>
  <video id="scanVideo" autoplay playsinline muted></video>
@@ -186,7 +188,8 @@ function buildCharacter(){
  character=new THREE.Group();character.name='Personagem';scene.add(character);
  materials={
   clothes:mat(config.clothes),skin:mat(config.skin,.62),pants:mat(config.pants),
-  accent:mat(config.accent,.5),dark:mat(0x252a31,.55),boot:mat(0x3a2a1e,.8)
+  accent:mat(config.accent,.5),dark:mat(0x252a31,.55),boot:mat(0x3a2a1e,.8),
+  glow:new THREE.MeshBasicMaterial({color:config.accent})
  };
  const paint=(m,material)=>{m.traverse(o=>{if(o.isMesh)o.material=material});return m};
  const root=joint(character,'Quadril',0,1.02,0);
@@ -197,6 +200,14 @@ function buildCharacter(){
  paint(ball(chest,.34,0xffffff,0,.16,0,1.14,1.02,.82),materials.clothes);
  paint(ball(chest,.2,0xffffff,0,.18,.25,1.15,1.15,.42),materials.accent); // colete/emblema
  paint(ball(chest,.3,0xffffff,0,.18,-.34,.92,1.15,.55),materials.pants); // mochila
+ if(config.style==='neon'){
+  for(const [x,y,rz] of [[-.13,.34,.65],[.13,.34,-.65],[-.13,.02,-.65],[.13,.02,.65]]){
+   const line=paint(capsule(chest,.3,.018,0xffffff,x,y,.34),materials.glow);
+   line.rotation.z=rz;
+  }
+  const waist=mesh(chest,new THREE.TorusGeometry(.34,.018,10,40),0xffffff,0,-.08,0);
+  waist.rotation.x=Math.PI/2;waist.scale.set(1.08,1,.82);paint(waist,materials.glow);
+ }
  const neck=joint(chest,'Pescoço',0,.48,0);
  paint(capsule(neck,.12,.09,0xffffff,0,.04,0),materials.skin);
  const head=joint(neck,'Cabeça',0,.16,0);
@@ -216,6 +227,15 @@ function buildCharacter(){
   paint(ball(head,.035,0xffffff,.09,.21,.34),new THREE.MeshBasicMaterial({color:0x54eaff}));
   const antenna=mesh(head,new THREE.CylinderGeometry(.015,.015,.42,8),0x252a31,.2,.62,0);
   paint(ball(head,.055,0xffffff,.2,.85,0),materials.accent);
+ }else if(config.style==='neon'){
+  paint(ball(head,.325,0xffffff,0,.2,-.01,.98,1.08,1),materials.clothes);
+  const visor=paint(ball(head,.25,0xffffff,0,.2,.17,1.02,.62,.58),materials.dark);
+  const ring=mesh(head,new THREE.TorusGeometry(.29,.018,10,40),0xffffff,0,.2,.08);
+  ring.rotation.x=Math.PI/2.25;paint(ring,materials.glow);
+  for(const side of[-1,1]){
+   const stripe=paint(capsule(head,.34,.016,0xffffff,side*.24,.28,.16),materials.glow);
+   stripe.rotation.z=side*.18;
+  }
  }else{
   paint(ball(head,.32,0xffffff,0,.34,-.03,1,.58,1),materials.accent);
   paint(ball(head,.16,0xffffff,0,.2,-.3,.75,1.35,.35),materials.accent);
@@ -224,6 +244,7 @@ function buildCharacter(){
   const shoulder=joint(chest,side<0?'Ombro esquerdo':'Ombro direito',side*.42,.36,0);
   paint(ball(shoulder,.17,0xffffff,0,0,0),materials.clothes);
   paint(capsule(shoulder,.34,.115,0xffffff,side*.035,-.24,0),materials.clothes);
+  if(config.style==='neon')paint(capsule(shoulder,.3,.016,0xffffff,side*.13,-.24,.07),materials.glow);
   const elbow=joint(shoulder,side<0?'Cotovelo esquerdo':'Cotovelo direito',side*.07,-.5,0);
   paint(ball(elbow,.105,0xffffff,0,0,0),materials.clothes);
   paint(capsule(elbow,.3,.095,0xffffff,0,-.2,0),materials.skin);
@@ -234,9 +255,11 @@ function buildCharacter(){
  function leg(side){
   const hip=joint(root,side<0?'Quadril esquerdo':'Quadril direito',side*.19,-.08,0);
   paint(capsule(hip,.38,.145,0xffffff,0,-.25,0),materials.pants);
+  if(config.style==='neon')paint(capsule(hip,.36,.016,0xffffff,side*.12,-.25,.08),materials.glow);
   const knee=joint(hip,side<0?'Joelho esquerdo':'Joelho direito',0,-.52,0);
   paint(ball(knee,.13,0xffffff,0,0,.035),materials.pants);
   paint(capsule(knee,.34,.115,0xffffff,0,-.23,0),materials.pants);
+  if(config.style==='neon')paint(capsule(knee,.32,.016,0xffffff,side*.1,-.23,.07),materials.glow);
   const ankle=joint(knee,side<0?'Tornozelo esquerdo':'Tornozelo direito',0,-.47,.015);
   paint(ball(ankle,.155,0xffffff,0,-.045,.09,.92,.58,1.55),materials.boot);
   paint(ball(ankle,.155,0xffffff,0,-.125,.1,.98,.3,1.65),materials.dark);
@@ -437,7 +460,7 @@ function showVoxelModel(voxels,voxelSize){
  if(character)character.visible=false;
  scannedModel=new THREE.Group();scannedModel.name='Modelo escaneado';
  const geometry=new THREE.BoxGeometry(voxelSize,voxelSize,voxelSize);
- const material=new THREE.MeshStandardMaterial({roughness:.62,metalness:.04});
+ const material=new THREE.MeshStandardMaterial({roughness:.62,metalness:.04,emissive:0x1a1a1a});
  const instanced=new THREE.InstancedMesh(geometry,material,voxels.length);
  const matrix=new THREE.Matrix4(),color=new THREE.Color();
  voxels.forEach((voxel,index)=>{
@@ -445,6 +468,7 @@ function showVoxelModel(voxels,voxelSize){
   instanced.setMatrixAt(index,matrix);
   instanced.setColorAt(index,color.setRGB(voxel.r/255,voxel.g/255,voxel.b/255));
  });
+ if(instanced.instanceColor)instanced.instanceColor.needsUpdate=true;
  instanced.castShadow=true;instanced.receiveShadow=true;
  scannedModel.add(instanced);
  scannedModel.userData={voxels,voxelSize};
@@ -460,19 +484,51 @@ function imageTo3D(image){
  if(analyzed.count<20){setScanStatus('Não encontrei o objeto. Use fundo liso e contraste forte.');return}
  const {minX,maxX,minY,maxY}=analyzed.bounds;
  const objectWidth=maxX-minX+1,objectHeight=maxY-minY+1;
+ if(document.getElementById('imageAsCharacter').checked&&objectHeight>objectWidth*1.35){
+  const clusters=new Map();let skinSum=[0,0,0],skinCount=0;
+  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+   if(!analyzed.mask[y*width+x])continue;
+   const i=(y*width+x)*4,r=analyzed.data[i],g=analyzed.data[i+1],b=analyzed.data[i+2];
+   const key=[r>>5,g>>5,b>>5].join(',');
+   const cluster=clusters.get(key)||{count:0,r:0,g:0,b:0};
+   cluster.count++;cluster.r+=r;cluster.g+=g;cluster.b+=b;clusters.set(key,cluster);
+   if(r>95&&g>38&&b>18&&r>g+18&&g>b+8){skinSum[0]+=r;skinSum[1]+=g;skinSum[2]+=b;skinCount++}
+  }
+  const palette=[...clusters.values()].map(c=>({count:c.count,r:c.r/c.count,g:c.g/c.count,b:c.b/c.count}))
+   .sort((a,b)=>b.count-a.count);
+  const clothes=palette[0]||{r:40,g:40,b:40};
+  const accent=[...palette].sort((a,b)=>
+   (Math.max(b.r,b.g,b.b)-Math.min(b.r,b.g,b.b))*Math.sqrt(b.count)-
+   (Math.max(a.r,a.g,a.b)-Math.min(a.r,a.g,a.b))*Math.sqrt(a.count))[0]||clothes;
+  const toHex=c=>((Math.round(c.r)<<16)|(Math.round(c.g)<<8)|Math.round(c.b));
+  config.clothes=toHex(clothes);config.pants=toHex(clothes);config.accent=toHex(accent);
+  if(skinCount>20)config.skin=toHex({r:skinSum[0]/skinCount,g:skinSum[1]/skinCount,b:skinSum[2]/skinCount});
+  const clothesBrightness=(clothes.r+clothes.g+clothes.b)/3;
+  const accentSaturation=Math.max(accent.r,accent.g,accent.b)-Math.min(accent.r,accent.g,accent.b);
+  config.style=clothesBrightness<85&&accentSaturation>70?'neon':'hero';
+  clearScannedModel();buildCharacter();
+  for(const id of ['clothes','skin','pants','accent'])
+   document.getElementById(id).value='#'+config[id].toString(16).padStart(6,'0');
+  setScanStatus('Personagem da imagem vestido no esqueleto! Use o analógico ou WASD para andar, correr e pular com ele.');
+  return;
+ }
  const voxelSize=3.4/Math.max(objectWidth,objectHeight);
  const voxels=[];
- for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
-  if(!analyzed.mask[y*width+x])continue;
+ for(let y=minY;y<=maxY;y++){
+  let first=-1,last=-1;
+  for(let x=minX;x<=maxX;x++)if(analyzed.mask[y*width+x]){if(first<0)first=x;last=x}
+  for(let x=minX;x<=maxX;x++){
+  if(!analyzed.mask[y*width+x]&&!(x>first&&x<last))continue;
   const i=(y*width+x)*4;
   const brightness=(analyzed.data[i]+analyzed.data[i+1]+analyzed.data[i+2])/765;
-  const layers=Math.max(1,Math.round((0.35+brightness)*depth*14));
+  const layers=Math.max(5,Math.round((0.65+brightness)*depth*16));
   for(let z=0;z<layers;z++)voxels.push({
    x:(x-(minX+maxX)/2)*voxelSize,
    y:((maxY-y)+.5)*voxelSize,
    z:(z-layers/2)*voxelSize,
    r:analyzed.data[i],g:analyzed.data[i+1],b:analyzed.data[i+2]
   });
+  }
  }
  showVoxelModel(voxels,voxelSize);
  setScanStatus(`Modelo 3D gerado da imagem: ${voxels.length.toLocaleString('pt-BR')} blocos. Gire a câmera para ver a profundidade.`);
