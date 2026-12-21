@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oficina 3D — Personagens com Esqueleto</title>
+<style>
+:root{--navy:#17365d;--blue:#1f8fe8;--green:#22b84f;--gold:#ffc93c;--panel:#ffffffee}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#9fc7e8;color:var(--navy)}
+#scene{position:fixed;inset:0;touch-action:none}
+.panel{position:fixed;z-index:5;background:var(--panel);border:2px solid #bfe4ff;border-radius:18px;box-shadow:0 10px 28px #10203d44;backdrop-filter:blur(6px)}
+#title{left:12px;top:12px;padding:10px 14px;max-width:min(430px,calc(100vw - 24px))}
+#title h1{margin:0;font-size:20px;letter-spacing:.4px}#title p{margin:4px 0 0;font-size:12px;line-height:1.45}
+#creator{right:12px;top:12px;width:248px;max-height:calc(100dvh - 24px);overflow:auto;padding:12px}
+#creator h2{font-size:13px;letter-spacing:1px;margin:10px 0 7px}#creator h2:first-child{margin-top:0}
+label{display:block;font-size:12px;font-weight:750;margin:8px 0}label span{float:right;color:#1463a8}
+input[type=range]{width:100%}input[type=color]{width:100%;height:34px;border:0;background:none;padding:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{border:0;border-radius:12px;padding:10px 8px;font-weight:900;color:#fff;background:linear-gradient(180deg,#4cc3ff,#1f8fe8);box-shadow:0 4px 0 #1463a8;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #1463a8}button.green{background:linear-gradient(180deg,#57e389,#22b84f);box-shadow:0 4px 0 #12803a}
+button.dark{background:linear-gradient(180deg,#405a7d,#22314e);box-shadow:0 4px 0 #101c2e}button.active{outline:3px solid var(--gold)}
+#actions{left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:7px;padding:8px;max-width:calc(100vw - 20px);overflow-x:auto}
+#actions button{white-space:nowrap}
+#stick{position:fixed;left:18px;bottom:82px;width:118px;height:118px;border-radius:50%;z-index:6;background:#ffffff33;border:3px solid #ffffff99;touch-action:none}
+#nub{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:#ffffffcc;box-shadow:0 5px 14px #10203d55}
+#status{left:12px;bottom:12px;padding:8px 11px;font-size:12px;font-weight:850}
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#dcefff;font-weight:1000}
+#panelToggle{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:9;display:none;width:52px;height:52px;border-radius:50%;font-size:22px}
+#scanVideo{width:100%;border-radius:12px;background:#10203d;display:none;margin-top:7px}
+.fileBtn{display:block;text-align:center;border-radius:12px;padding:10px 8px;font-weight:900;color:#fff;background:linear-gradient(180deg,#b07fe8,#7b4bc4);box-shadow:0 4px 0 #53308c;cursor:pointer;margin:7px 0}
+.fileBtn input{display:none}
+@media(max-width:760px){
+ #title{display:none}
+ #panelToggle{display:block}
+ #creator{width:min(270px,calc(100vw - 20px));top:calc(70px + env(safe-area-inset-top));right:10px;max-height:calc(100dvh - 170px);transition:transform .25s,opacity .25s}
+ #creator.closed{transform:translateX(calc(100% + 20px));opacity:0;pointer-events:none}
+ #stick{left:max(12px,env(safe-area-inset-left));bottom:calc(74px + env(safe-area-inset-bottom));width:104px;height:104px}
+ #nub{left:29px;top:29px;width:46px;height:46px}
+ #status{display:none}
+ #actions{bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;transform:none;justify-content:flex-start}
+ #actions button{padding:9px 10px;font-size:13px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #title{display:none}#creator{max-height:calc(100dvh - 84px)}#stick{width:92px;height:92px;bottom:66px}#nub{left:25px;top:25px;width:42px;height:42px}
+}
+</style>
+</head>
+<body>
+<div id="loading">CARREGANDO MOTOR 3D...</div>
+<canvas id="scene"></canvas>
+<section id="title" class="panel">
+ <h1>🧍 Oficina 3D — Personagens</h1>
+ <p>Crie um personagem com esqueleto articulado e controle os movimentos: <b>WASD</b> mover, <b>Shift</b> correr, <b>Espaço</b> pular, <b>mouse</b> girar a câmera. No celular use o analógico e os botões.</p>
+</section>
+<button id="panelToggle" aria-label="Abrir ou fechar painel">⚙️</button>
+<aside id="creator" class="panel">
+ <h2>CRIAR PERSONAGEM</h2>
+ <label>Altura <span id="heightValue">1.00x</span><input id="height" type="range" min="0.8" max="1.22" step="0.01" value="1"></label>
+ <label>Força / largura <span id="buildValue">1.00x</span><input id="build" type="range" min="0.75" max="1.45" step="0.01" value="1"></label>
+ <label>Tamanho da cabeça <span id="headValue">1.00x</span><input id="headSize" type="range" min="0.8" max="1.35" step="0.01" value="1"></label>
+ <div class="row">
+  <label>Roupa<input id="clothes" type="color" value="#3f7d4e"></label>
+  <label>Pele<input id="skin" type="color" value="#f0b28a"></label>
+  <label>Calça<input id="pants" type="color" value="#46536b"></label>
+  <label>Detalhe<input id="accent" type="color" value="#ffc93c"></label>
+ </div>
+ <h2>ESTILO</h2>
+ <div class="row">
+  <button data-style="soldier">🪖 Soldado</button><button data-style="explorer">🧭 Explorador</button>
+  <button data-style="robot">🤖 Robô</button><button data-style="hero">⭐ Herói</button>
+ </div>
+ <h2>ESQUELETO</h2>
+ <div class="row">
+  <button id="bonesBtn" class="dark">🦴 Mostrar ossos</button>
+  <button id="wireBtn" class="dark">🧊 Raio-X</button>
+ </div>
+ <label>Velocidade da animação <span id="speedValue">1.00x</span><input id="animSpeed" type="range" min="0.4" max="1.8" step="0.05" value="1"></label>
+ <h2>🖼️ IMAGEM → 3D</h2>
+ <label class="fileBtn">Enviar imagem<input id="imageFile" type="file" accept="image/*"></label>
+ <label>Profundidade <span id="depthValue">0.45</span><input id="depth" type="range" min="0.1" max="1" step="0.05" value="0.45"></label>
+ <label>Detalhe <span id="detailValue">56</span><input id="detail" type="range" min="28" max="84" step="4" value="56"></label>
+ <h2>📷 ESCANER 360°</h2>
+ <p style="font-size:11px;line-height:1.45;margin:4px 0">Coloque o objeto sobre fundo liso, gire ele devagar uma volta completa e capture 12 fotos, uma a cada 30°. Ou envie um vídeo girando o objeto.</p>
+ <video id="scanVideo" autoplay playsinline muted></video>
+ <div class="row">
+  <button id="cameraBtn" class="dark">📷 Câmera</button>
+  <button id="captureBtn">◉ Capturar</button>
+ </div>
+ <label class="fileBtn">Enviar vídeo 360°<input id="videoFile" type="file" accept="video/*"></label>
+ <div id="scanStatus" style="font-size:12px;font-weight:850;margin:7px 0">Nenhuma captura ainda</div>
+ <div class="row">
+  <button id="buildScanBtn" class="green">🧊 Gerar 3D</button>
+  <button id="clearScanBtn" class="dark">Limpar</button>
+ </div>
+ <button id="exportStlBtn" style="width:100%;margin-top:7px">⬇️ Baixar modelo STL</button>
+ <h2>GUARDAR</h2>
+ <div class="row">
+  <button id="saveBtn" class="green">💾 Salvar</button>
+  <button id="photoBtn" class="dark">📸 Foto PNG</button>
+ </div>
+ <p style="font-size:11px;line-height:1.45">O esqueleto tem quadril, coluna, peito, pescoço, cabeça, ombros, cotovelos, pulsos, quadris, joelhos e tornozelos. A passada, o balanço dos braços, a inclinação nas curvas e o pouso do pulo seguem a velocidade real do personagem.</p>
+</aside>
+<nav id="actions" class="panel">
+ <button data-action="idle">🧍 Parado</button>
+ <button data-action="walk">🚶 Andar</button>
+ <button data-action="run">🏃 Correr</button>
+ <button data-action="jump">⬆️ Pular</button>
+ <button data-action="aim">🎯 Mirar</button>
+ <button data-action="wave">👋 Acenar</button>
+ <button data-action="dance">🕺 Dançar</button>
+</nav>
+<div id="stick"><div id="nub"></div></div>
+<div id="status" class="panel">Pronto</div>
+<script>
+const statusBox=document.getElementById('status');
+function loadThree(){
+ const sources=[
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+  'https://unpkg.com/three@0.128.0/build/three.min.js'
+ ];
+ let index=0;
+ const next=()=>{
+  if(index>=sources.length){document.getElementById('loading').textContent='Não foi possível carregar o motor 3D. Verifique a internet e recarregue.';return}
+  const script=document.createElement('script');script.src=sources[index++];
+  const timer=setTimeout(()=>{script.remove();next()},12000);
+  script.onload=()=>{clearTimeout(timer);start()};
+  script.onerror=()=>{clearTimeout(timer);script.remove();next()};
+  document.head.appendChild(script);
+ };
+ next();
+}
+loadThree();
+
+function start(){
+document.getElementById('loading').remove();
+const canvas=document.getElementById('scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc7e8);scene.fog=new THREE.Fog(0x9fc7e8,24,70);
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,160);
+scene.add(new THREE.HemisphereLight(0xdff2ff,0x5d7a52,1.05));
+const sun=new THREE.DirectionalLight(0xfff2d8,1.65);sun.position.set(7,13,6);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
+scene.add(sun);
+const rim=new THREE.DirectionalLight(0x8fd4ff,.55);rim.position.set(-8,6,-9);scene.add(rim);
+
+const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness,metalness:.05});
+function mesh(parent,geometry,color,x=0,y=0,z=0){
+ const m=new THREE.Mesh(geometry,mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+}
+function ball(parent,r,color,x=0,y=0,z=0,sx=1,sy=1,sz=1){
+ const m=mesh(parent,new THREE.SphereGeometry(r,32,24),color,x,y,z);m.scale.set(sx,sy,sz);return m;
+}
+function capsule(parent,length,r,color,x=0,y=0,z=0){
+ const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);
+ mesh(g,new THREE.CylinderGeometry(r,r,length,24),color);
+ ball(g,r,color,0,length/2,0);ball(g,r,color,0,-length/2,0);return g;
+}
+function joint(parent,name,x,y,z){const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g}
+
+// cenário de teste: chão com grade, rua, árvores e caixas para perceber o movimento
+const ground=mesh(scene,new THREE.BoxGeometry(70,1,70),0x77a86b,0,-.55,0);ground.receiveShadow=true;
+const road=mesh(scene,new THREE.BoxGeometry(70,.08,7),0x46515e,0,.01,0);road.receiveShadow=true;
+for(let x=-32;x<=32;x+=4)mesh(scene,new THREE.BoxGeometry(1.8,.03,.22),0xffffff,x,.08,0);
+for(let i=0;i<26;i++){
+ const x=-30+i*2.5+(i%3),z=i%2?8.5:-8.5;
+ mesh(scene,new THREE.CylinderGeometry(.16,.22,1.2,14),0x6b4a2f,x,.6,z);
+ for(let layer=0;layer<3;layer++)mesh(scene,new THREE.ConeGeometry(1.15-layer*.24,1.7,20),0x2f7d4e,x,1.7+layer*.72,z);
+}
+for(const [x,z,c] of [[-5,4.8,0xb5493f],[5.5,-4.8,0x3565a8],[10,4.8,0xd98a2b],[-11,-4.8,0x2f7d6b]]){
+ mesh(scene,new THREE.BoxGeometry(1.3,1.3,1.3),c,x,.65,z);
+}
+
+// ===== Esqueleto articulado =====
+// Cada osso é um grupo: girar o ombro move braço, cotovelo, pulso e mão juntos,
+// exatamente como um rig de personagem de jogo.
+const config={height:1,build:1,head:1,clothes:0x3f7d4e,skin:0xf0b28a,pants:0x46536b,accent:0xffc93c,style:'soldier'};
+try{Object.assign(config,JSON.parse(localStorage.getItem('oficina3d-personagem')||'{}'))}catch(e){}
+let character=null,bones={},boneLines=null,materials={};
+function buildCharacter(){
+ if(character)scene.remove(character);
+ character=new THREE.Group();character.name='Personagem';scene.add(character);
+ materials={
+  clothes:mat(config.clothes),skin:mat(config.skin,.62),pants:mat(config.pants),
+  accent:mat(config.accent,.5),dark:mat(0x252a31,.55),boot:mat(0x3a2a1e,.8)
+ };
+ const paint=(m,material)=>{m.traverse(o=>{if(o.isMesh)o.material=material});return m};
+ const root=joint(character,'Quadril',0,1.02,0);
+ const pelvis=paint(ball(root,.31,0xffffff,0,0,0,1.12,.72,.82),materials.pants);
+ const spine=joint(root,'Coluna',0,.18,0);
+ paint(ball(spine,.3,0xffffff,0,.18,0,1.02,1.05,.78),materials.clothes);
+ const chest=joint(spine,'Peito',0,.38,0);
+ paint(ball(chest,.34,0xffffff,0,.16,0,1.14,1.02,.82),materials.clothes);
+ paint(ball(chest,.2,0xffffff,0,.18,.25,1.15,1.15,.42),materials.accent); // colete/emblema
+ paint(ball(chest,.3,0xffffff,0,.18,-.34,.92,1.15,.55),materials.pants); // mochila
+ const neck=joint(chest,'Pescoço',0,.48,0);
+ paint(capsule(neck,.12,.09,0xffffff,0,.04,0),materials.skin);
+ const head=joint(neck,'Cabeça',0,.16,0);
+ const skull=paint(ball(head,.3,0xffffff,0,.18,0,.92,1.05,.96),materials.skin);
+ paint(ball(head,.045,0xffffff,-.1,.22,.27),materials.dark);
+ paint(ball(head,.045,0xffffff,.1,.22,.27),materials.dark);
+ paint(ball(head,.055,0xffffff,0,.13,.3,.75,.9,.7),materials.skin);
+ paint(ball(head,.07,0xffffff,0,.015,.25,1.35,.38,.5),materials.dark);
+ // chapéu/capacete conforme o estilo
+ if(config.style==='soldier'||config.style==='explorer'){
+  paint(ball(head,.325,0xffffff,0,.31,-.015,1,.72,1),materials.clothes);
+  paint(ball(head,.34,0xffffff,0,.25,.12,1.08,.18,1.02),materials.clothes);
+ }else if(config.style==='robot'){
+  paint(ball(head,.33,0xffffff,0,.25,0,1,.82,1),materials.accent);
+  const visor=paint(ball(head,.24,0xffffff,0,.2,.19,1.05,.48,.55),materials.dark);
+  paint(ball(head,.035,0xffffff,-.09,.21,.34),new THREE.MeshBasicMaterial({color:0x54eaff}));
+  paint(ball(head,.035,0xffffff,.09,.21,.34),new THREE.MeshBasicMaterial({color:0x54eaff}));
+  const antenna=mesh(head,new THREE.CylinderGeometry(.015,.015,.42,8),0x252a31,.2,.62,0);
+  paint(ball(head,.055,0xffffff,.2,.85,0),materials.accent);
+ }else{
+  paint(ball(head,.32,0xffffff,0,.34,-.03,1,.58,1),materials.accent);
+  paint(ball(head,.16,0xffffff,0,.2,-.3,.75,1.35,.35),materials.accent);
+ }
+ function arm(side){
+  const shoulder=joint(chest,side<0?'Ombro esquerdo':'Ombro direito',side*.42,.36,0);
+  paint(ball(shoulder,.17,0xffffff,0,0,0),materials.clothes);
+  paint(capsule(shoulder,.34,.115,0xffffff,side*.035,-.24,0),materials.clothes);
+  const elbow=joint(shoulder,side<0?'Cotovelo esquerdo':'Cotovelo direito',side*.07,-.5,0);
+  paint(ball(elbow,.105,0xffffff,0,0,0),materials.clothes);
+  paint(capsule(elbow,.3,.095,0xffffff,0,-.2,0),materials.skin);
+  const wrist=joint(elbow,side<0?'Pulso esquerdo':'Pulso direito',0,-.43,0);
+  paint(ball(wrist,.11,0xffffff,0,-.07,0,.9,1.2,.95),materials.skin);
+  return {shoulder,elbow,wrist};
+ }
+ function leg(side){
+  const hip=joint(root,side<0?'Quadril esquerdo':'Quadril direito',side*.19,-.08,0);
+  paint(capsule(hip,.38,.145,0xffffff,0,-.25,0),materials.pants);
+  const knee=joint(hip,side<0?'Joelho esquerdo':'Joelho direito',0,-.52,0);
+  paint(ball(knee,.13,0xffffff,0,0,.035),materials.pants);
+  paint(capsule(knee,.34,.115,0xffffff,0,-.23,0),materials.pants);
+  const ankle=joint(knee,side<0?'Tornozelo esquerdo':'Tornozelo direito',0,-.47,.015);
+  paint(ball(ankle,.155,0xffffff,0,-.045,.09,.92,.58,1.55),materials.boot);
+  paint(ball(ankle,.155,0xffffff,0,-.125,.1,.98,.3,1.65),materials.dark);
+  return {hip,knee,ankle};
+ }
+ const armL=arm(-1),armR=arm(1),legL=leg(-1),legR=leg(1);
+ bones={root,spine,chest,neck,head,armL,armR,legL,legR};
+ character.scale.set(config.build,config.height,config.build);
+ head.scale.setScalar(config.head);
+ buildBoneLines();
+ applyBoneVisibility();
+}
+function buildBoneLines(){
+ if(boneLines)character.remove(boneLines);
+ boneLines=new THREE.Group();boneLines.name='Esqueleto visível';
+ const points=[];
+ const pairs=[
+  [bones.root,bones.spine],[bones.spine,bones.chest],[bones.chest,bones.neck],[bones.neck,bones.head],
+  [bones.chest,bones.armL.shoulder],[bones.armL.shoulder,bones.armL.elbow],[bones.armL.elbow,bones.armL.wrist],
+  [bones.chest,bones.armR.shoulder],[bones.armR.shoulder,bones.armR.elbow],[bones.armR.elbow,bones.armR.wrist],
+  [bones.root,bones.legL.hip],[bones.legL.hip,bones.legL.knee],[bones.legL.knee,bones.legL.ankle],
+  [bones.root,bones.legR.hip],[bones.legR.hip,bones.legR.knee],[bones.legR.knee,bones.legR.ankle]
+ ];
+ boneLines.userData.pairs=pairs;
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pairs.length*6),3));
+ const lines=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:0xff2e63,depthTest:false}));
+ lines.renderOrder=10;boneLines.add(lines);
+ for(const [a,b] of pairs)for(const bone of [a,b]){
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),new THREE.MeshBasicMaterial({color:0xffd34e,depthTest:false}));
+  dot.renderOrder=11;dot.userData.bone=bone;boneLines.add(dot);
+ }
+ character.add(boneLines);
+}
+let showBones=false,xray=false;
+function applyBoneVisibility(){
+ if(boneLines)boneLines.visible=showBones;
+ character.traverse(object=>{
+  if(object.isMesh&&object.material&&object.material.transparent!==undefined&&boneLines&&!boneLines.children.includes(object)){
+   object.material.transparent=xray;object.material.opacity=xray?.28:1;object.material.depthWrite=!xray;
+  }
+ });
+}
+function updateBoneLines(){
+ if(!showBones||!boneLines)return;
+ character.updateMatrixWorld(true);
+ const inverse=new THREE.Matrix4().copy(character.matrixWorld).invert();
+ const position=boneLines.children[0].geometry.attributes.position;
+ const temp=new THREE.Vector3();
+ boneLines.userData.pairs.forEach(([a,b],index)=>{
+  a.getWorldPosition(temp).applyMatrix4(inverse);position.setXYZ(index*2,temp.x,temp.y,temp.z);
+  b.getWorldPosition(temp).applyMatrix4(inverse);position.setXYZ(index*2+1,temp.x,temp.y,temp.z);
+ });
+ position.needsUpdate=true;
+ for(const dot of boneLines.children.slice(1)){
+  dot.userData.bone.getWorldPosition(temp).applyMatrix4(inverse);dot.position.copy(temp);
+ }
+}
+
+// ===== Controles e movimento =====
+const keys={},touchMove={x:0,y:0};
+let action='idle',forcedActionUntil=0,velocity=new THREE.Vector3(),verticalVelocity=0,grounded=true;
+let heading=0,cameraYaw=.35,cameraPitch=.22,phase=0,elapsed=0,landSquash=0;
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();jump()}});
+addEventListener('keyup',e=>keys[e.code]=false);
+let dragging=false,lastX=0,lastY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{
+ if(!dragging)return;
+ cameraYaw-=(e.clientX-lastX)*.006;
+ cameraPitch=Math.max(-.15,Math.min(.85,cameraPitch+(e.clientY-lastY)*.004));
+ lastX=e.clientX;lastY=e.clientY;
+});
+canvas.addEventListener('pointerup',()=>dragging=false);
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+let stickPointer=null;
+stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});
+function endStick(){stickPointer=null;touchMove.x=touchMove.y=0;nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+function moveStick(e){
+ const rect=stick.getBoundingClientRect();
+ let dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+ const length=Math.hypot(dx,dy),max=rect.width/2-12;
+ if(length>max){dx*=max/length;dy*=max/length}
+ touchMove.x=dx/max;touchMove.y=-dy/max;
+ nub.style.transform=`translate(${dx}px,${dy}px)`;
+}
+function jump(){if(grounded){verticalVelocity=5.4;grounded=false;action='jump';statusBox.textContent='Pulando'}}
+document.querySelectorAll('[data-action]').forEach(button=>{
+ button.onclick=()=>{
+  const chosen=button.dataset.action;
+  if(chosen==='jump'){jump();return}
+  action=chosen;forcedActionUntil=elapsed+(chosen==='wave'||chosen==='dance'?3.2:2.4);
+  document.querySelectorAll('[data-action]').forEach(b=>b.classList.toggle('active',b===button));
+  statusBox.textContent='Movimento: '+button.textContent.trim();
+ };
+});
+document.querySelectorAll('[data-style]').forEach(button=>{
+ button.onclick=()=>{config.style=button.dataset.style;buildCharacter();statusBox.textContent='Estilo: '+button.textContent.trim()};
+});
+const bindRange=(id,key,label)=>{
+ const input=document.getElementById(id),value=document.getElementById(label);
+ input.value=config[key];value.textContent=Number(config[key]).toFixed(2)+'x';
+ input.oninput=()=>{config[key]=Number(input.value);value.textContent=config[key].toFixed(2)+'x';buildCharacter()};
+};
+bindRange('height','height','heightValue');bindRange('build','build','buildValue');bindRange('headSize','head','headValue');
+for(const id of ['clothes','skin','pants','accent']){
+ const input=document.getElementById(id);
+ input.value='#'+config[id].toString(16).padStart(6,'0');
+ input.oninput=()=>{config[id]=parseInt(input.value.slice(1),16);buildCharacter()};
+}
+let animationSpeed=1;
+const speedInput=document.getElementById('animSpeed');
+speedInput.oninput=()=>{animationSpeed=Number(speedInput.value);document.getElementById('speedValue').textContent=animationSpeed.toFixed(2)+'x'};
+document.getElementById('bonesBtn').onclick=e=>{showBones=!showBones;e.currentTarget.classList.toggle('active',showBones);applyBoneVisibility()};
+document.getElementById('wireBtn').onclick=e=>{xray=!xray;e.currentTarget.classList.toggle('active',xray);applyBoneVisibility()};
+document.getElementById('saveBtn').onclick=()=>{
+ localStorage.setItem('oficina3d-personagem',JSON.stringify(config));
+ statusBox.textContent='Personagem salvo neste aparelho';
+};
+document.getElementById('photoBtn').onclick=()=>{
+ renderer.render(scene,camera);
+ const link=document.createElement('a');link.download='meu-personagem-3d.png';link.href=canvas.toDataURL('image/png');link.click();
+};
+
+
+// ===== Imagem → 3D e escaner 360° (visual hull) =====
+let scannedModel=null,scanFrames=[],cameraStream=null,lastImage=null;
+const scanStatus=document.getElementById('scanStatus');
+function setScanStatus(text){scanStatus.textContent=text;statusBox.textContent=text}
+document.getElementById('panelToggle').onclick=()=>{
+ document.getElementById('creator').classList.toggle('closed');
+};
+if(innerWidth<=760)document.getElementById('creator').classList.add('closed');
+
+function analyzeCanvas(source,width,height){
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(source,0,0,width,height);
+ const data=ctx.getImageData(0,0,width,height).data;
+ const corners=[[2,2],[width-3,2],[2,height-3],[width-3,height-3]];
+ let bg=[0,0,0];
+ for(const [x,y] of corners){const i=(y*width+x)*4;bg[0]+=data[i]/4;bg[1]+=data[i+1]/4;bg[2]+=data[i+2]/4}
+ const mask=new Uint8Array(width*height);
+ let minX=width,maxX=0,minY=height,maxY=0,count=0;
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  const i=(y*width+x)*4;
+  const distance=Math.hypot(data[i]-bg[0],data[i+1]-bg[1],data[i+2]-bg[2]);
+  const inside=data[i+3]>35&&distance>42;
+  mask[y*width+x]=inside?1:0;
+  if(inside){count++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
+ }
+ return {data,mask,width,height,bounds:{minX,maxX,minY,maxY},count};
+}
+function clearScannedModel(){
+ if(scannedModel){scene.remove(scannedModel);scannedModel=null}
+ if(character)character.visible=true;
+}
+function showVoxelModel(voxels,voxelSize){
+ clearScannedModel();
+ if(character)character.visible=false;
+ scannedModel=new THREE.Group();scannedModel.name='Modelo escaneado';
+ const geometry=new THREE.BoxGeometry(voxelSize,voxelSize,voxelSize);
+ const material=new THREE.MeshStandardMaterial({roughness:.68,metalness:.03,vertexColors:true});
+ const instanced=new THREE.InstancedMesh(geometry,material,voxels.length);
+ const matrix=new THREE.Matrix4(),color=new THREE.Color();
+ voxels.forEach((voxel,index)=>{
+  matrix.makeTranslation(voxel.x,voxel.y,voxel.z);
+  instanced.setMatrixAt(index,matrix);
+  instanced.setColorAt(index,color.setRGB(voxel.r/255,voxel.g/255,voxel.b/255));
+ });
+ instanced.castShadow=true;instanced.receiveShadow=true;
+ scannedModel.add(instanced);
+ scannedModel.userData={voxels,voxelSize};
+ scene.add(scannedModel);
+}
+function imageTo3D(image){
+ const detail=Number(document.getElementById('detail').value);
+ const depth=Number(document.getElementById('depth').value);
+ const scale=Math.min(detail/image.naturalWidth,detail/image.naturalHeight);
+ const width=Math.max(8,Math.round(image.naturalWidth*scale));
+ const height=Math.max(8,Math.round(image.naturalHeight*scale));
+ const analyzed=analyzeCanvas(image,width,height);
+ if(analyzed.count<20){setScanStatus('Não encontrei o objeto. Use fundo liso e contraste forte.');return}
+ const {minX,maxX,minY,maxY}=analyzed.bounds;
+ const objectWidth=maxX-minX+1,objectHeight=maxY-minY+1;
+ const voxelSize=3.4/Math.max(objectWidth,objectHeight);
+ const voxels=[];
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+  if(!analyzed.mask[y*width+x])continue;
+  const i=(y*width+x)*4;
+  const brightness=(analyzed.data[i]+analyzed.data[i+1]+analyzed.data[i+2])/765;
+  const layers=Math.max(1,Math.round((0.35+brightness)*depth*14));
+  for(let z=0;z<layers;z++)voxels.push({
+   x:(x-(minX+maxX)/2)*voxelSize,
+   y:((maxY-y)+.5)*voxelSize,
+   z:(z-layers/2)*voxelSize,
+   r:analyzed.data[i],g:analyzed.data[i+1],b:analyzed.data[i+2]
+  });
+ }
+ showVoxelModel(voxels,voxelSize);
+ setScanStatus(`Modelo 3D gerado da imagem: ${voxels.length.toLocaleString('pt-BR')} blocos. Gire a câmera para ver a profundidade.`);
+}
+document.getElementById('imageFile').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const image=new Image();
+ image.onload=()=>{lastImage=image;imageTo3D(image);URL.revokeObjectURL(image.src)};
+ image.src=URL.createObjectURL(file);
+};
+for(const id of ['depth','detail']){
+ const input=document.getElementById(id);
+ input.oninput=()=>{
+  document.getElementById(id+'Value').textContent=input.value;
+  if(lastImage)imageTo3D(lastImage);
+ };
+}
+function captureFrame(source,angle){
+ const width=96,height=96;
+ const analyzed=analyzeCanvas(source,width,height);
+ if(analyzed.count<80){setScanStatus('Objeto não detectado. Aproxime, melhore a luz e use fundo liso.');return false}
+ scanFrames.push({angle,...analyzed});
+ setScanStatus(`Captura ${scanFrames.length}/12 feita (${Math.round(angle*180/Math.PI)}°). Gire o objeto mais 30°.`);
+ return true;
+}
+document.getElementById('cameraBtn').onclick=async()=>{
+ const video=document.getElementById('scanVideo');
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+  video.srcObject=cameraStream;video.style.display='block';
+  setScanStatus('Câmera ligada. Enquadre o objeto e capture a cada 30° de giro.');
+ }catch(error){
+  setScanStatus('Câmera não liberada. Permita o acesso ou envie um vídeo 360°.');
+ }
+};
+document.getElementById('captureBtn').onclick=()=>{
+ const video=document.getElementById('scanVideo');
+ if(!cameraStream||video.readyState<2){setScanStatus('Ligue a câmera primeiro.');return}
+ captureFrame(video,scanFrames.length*Math.PI/6);
+ if(scanFrames.length>=12)buildVisualHull();
+};
+document.getElementById('videoFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const video=document.createElement('video');
+ video.muted=true;video.playsInline=true;video.src=URL.createObjectURL(file);
+ await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject});
+ scanFrames=[];
+ const frames=16;
+ for(let i=0;i<frames;i++){
+  video.currentTime=video.duration*i/frames;
+  await new Promise(resolve=>{video.onseeked=resolve});
+  captureFrame(video,i*Math.PI*2/frames);
+  setScanStatus(`Lendo vídeo 360°: quadro ${i+1}/${frames}`);
+ }
+ URL.revokeObjectURL(video.src);
+ buildVisualHull();
+};
+function buildVisualHull(){
+ if(scanFrames.length<6){setScanStatus('Capture pelo menos 6 lados do objeto; o ideal são 12.');return}
+ const resolution=44,voxels=[];
+ // limites verticais comuns das silhuetas
+ let top=0,bottom=1;
+ for(const frame of scanFrames){
+  top=Math.max(top,frame.bounds.minY/frame.height);
+  bottom=Math.min(bottom,frame.bounds.maxY/frame.height);
+ }
+ if(bottom<=top){top=.05;bottom=.95}
+ for(let ix=0;ix<resolution;ix++)for(let iy=0;iy<resolution;iy++)for(let iz=0;iz<resolution;iz++){
+  const x=ix/(resolution-1)*2-1;
+  const y=iy/(resolution-1);
+  const z=iz/(resolution-1)*2-1;
+  if(x*x+z*z>1)continue;
+  let inside=true,r=0,g=0,b=0,seen=0;
+  for(const frame of scanFrames){
+   const u=x*Math.cos(frame.angle)-z*Math.sin(frame.angle);
+   const px=Math.round((u*.5+.5)*(frame.width-1));
+   const py=Math.round((top+(1-y)*(bottom-top))*(frame.height-1));
+   if(px<0||px>=frame.width||py<0||py>=frame.height||!frame.mask[py*frame.width+px]){inside=false;break}
+   const i=(py*frame.width+px)*4;
+   r+=frame.data[i];g+=frame.data[i+1];b+=frame.data[i+2];seen++;
+  }
+  if(inside&&seen)voxels.push({
+   x:x*1.55,y:y*3.1+.08,z:z*1.55,
+   r:r/seen,g:g/seen,b:b/seen
+  });
+ }
+ if(!voxels.length){setScanStatus('Não consegui fechar o volume. Refaça com fundo liso, mesma distância e giros regulares.');return}
+ showVoxelModel(voxels,3.1/resolution);
+ setScanStatus(`Escaneamento pronto: ${voxels.length.toLocaleString('pt-BR')} blocos a partir de ${scanFrames.length} lados.`);
+}
+document.getElementById('buildScanBtn').onclick=buildVisualHull;
+document.getElementById('clearScanBtn').onclick=()=>{
+ scanFrames=[];lastImage=null;clearScannedModel();
+ setScanStatus('Capturas limpas. Personagem de volta à cena.');
+};
+document.getElementById('exportStlBtn').onclick=()=>{
+ if(!scannedModel){setScanStatus('Gere um modelo por imagem ou escaner antes de baixar o STL.');return}
+ const {voxels,voxelSize}=scannedModel.userData;
+ const half=voxelSize/2;
+ const faces=[
+  [[-1,0,0],[0,-1,-1],[0,1,-1],[0,1,1],[0,-1,1]],
+  [[1,0,0],[0,-1,1],[0,1,1],[0,1,-1],[0,-1,-1]],
+  [[0,-1,0],[-1,0,1],[1,0,1],[1,0,-1],[-1,0,-1]],
+  [[0,1,0],[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1]],
+  [[0,0,-1],[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],
+  [[0,0,1],[-1,1,0],[1,1,0],[1,-1,0],[-1,-1,0]]
+ ];
+ let stl='solid oficina3d\n';
+ for(const voxel of voxels)for(const [normal,a,b,c,d] of faces){
+  const point=p=>[voxel.x+p[0]*half,voxel.y+p[1]*half,voxel.z+p[2]*half].map(v=>v.toFixed(4)).join(' ');
+  stl+=` facet normal ${normal.join(' ')}\n  outer loop\n   vertex ${point(a)}\n   vertex ${point(b)}\n   vertex ${point(c)}\n  endloop\n endfacet\n`;
+  stl+=` facet normal ${normal.join(' ')}\n  outer loop\n   vertex ${point(a)}\n   vertex ${point(c)}\n   vertex ${point(d)}\n  endloop\n endfacet\n`;
+ }
+ stl+='endsolid oficina3d\n';
+ const link=document.createElement('a');
+ link.download='modelo-oficina3d.stl';
+ link.href=URL.createObjectURL(new Blob([stl],{type:'model/stl'}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+ setScanStatus('STL baixado. Dá para abrir no fatiador da impressora 3D.');
+};
+
+buildCharacter();
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;
+ const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)+touchMove.y;
+ const strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0)+touchMove.x;
+ const inputLength=Math.min(1,Math.hypot(forward,strafe));
+ const running=keys.ShiftLeft||keys.ShiftRight||inputLength>.88;
+ let desired=new THREE.Vector3();
+ if(inputLength>.05){
+  const sin=Math.sin(cameraYaw),cos=Math.cos(cameraYaw);
+  desired.set(forward*sin+strafe*cos,0,forward*cos-strafe*sin).normalize();
+  const targetHeading=Math.atan2(desired.x,desired.z);
+  let turn=targetHeading-heading;
+  while(turn>Math.PI)turn-=Math.PI*2;while(turn<-Math.PI)turn+=Math.PI*2;
+  heading+=turn*Math.min(1,dt*10);
+  desired.multiplyScalar((running?6.4:3.4)*inputLength);
+  if(elapsed>forcedActionUntil)action=running?'run':'walk';
+ }else if(elapsed>forcedActionUntil&&grounded)action='idle';
+ if(action==='walk'&&inputLength<=.05)desired.set(Math.sin(heading),0,Math.cos(heading)).multiplyScalar(2.2);
+ if(action==='run'&&inputLength<=.05)desired.set(Math.sin(heading),0,Math.cos(heading)).multiplyScalar(5.2);
+ velocity.lerp(desired,Math.min(1,dt*(grounded?9:2.2)));
+ character.position.addScaledVector(velocity,dt);
+ character.position.x=Math.max(-28,Math.min(28,character.position.x));
+ character.position.z=Math.max(-18,Math.min(18,character.position.z));
+ character.rotation.y=heading;
+ if(!grounded){
+  verticalVelocity-=13.5*dt;character.position.y+=verticalVelocity*dt;
+  if(character.position.y<=0){character.position.y=0;grounded=true;verticalVelocity=0;landSquash=1;action='idle'}
+ }
+ const speed=Math.hypot(velocity.x,velocity.z);
+ const stride=speed>4.2?2.55:1.75;
+ if(grounded&&speed>.15)phase+=dt*speed*stride*animationSpeed;
+ else phase+=dt*animationSpeed;
+ poseCharacter(dt,speed);
+ updateBoneLines();
+ const target=character.position.clone().add(new THREE.Vector3(0,1.45,0));
+ const distance=innerWidth<760?8.2:6.8;
+ camera.position.set(
+  target.x-Math.sin(cameraYaw)*Math.cos(cameraPitch)*distance,
+  target.y+Math.sin(cameraPitch)*distance+1.1,
+  target.z-Math.cos(cameraYaw)*Math.cos(cameraPitch)*distance
+ );
+ camera.lookAt(target);
+ sun.position.set(character.position.x+7,13,character.position.z+6);
+ sun.target.position.copy(character.position);sun.target.updateMatrixWorld();
+ if(scannedModel)scannedModel.rotation.y+=dt*.35;
+ renderer.render(scene,camera);
+}
+function poseCharacter(dt,speed){
+ const b=bones,t=elapsed*animationSpeed;
+ landSquash=Math.max(0,landSquash-dt*5);
+ const moving=grounded&&speed>.15;
+ const swing=moving?Math.sin(phase):0;
+ const swing2=moving?Math.sin(phase+Math.PI):0;
+ const effort=Math.min(1,speed/6.4);
+ const bounce=moving?Math.abs(Math.cos(phase))*(.035+effort*.075):Math.sin(t*1.7)*.012;
+ b.root.position.y=1.02+bounce-landSquash*.14;
+ b.root.rotation.z=moving?Math.sin(phase)*.045:Math.sin(t*1.3)*.012;
+ b.root.rotation.x=moving?effort*.13:0;
+ b.spine.rotation.x=moving?effort*.12:Math.sin(t*1.7)*.018;
+ b.spine.rotation.y=moving?swing*.09:0;
+ b.chest.rotation.y=moving?-swing*.11:Math.sin(t*.9)*.025;
+ b.chest.rotation.x=moving?effort*.06:0;
+ b.neck.rotation.x=moving?-effort*.08:0;
+ b.head.rotation.y=moving?swing*.045:Math.sin(t*.65)*.08;
+ b.head.rotation.x=moving?Math.cos(phase*2)*.025:Math.sin(t*1.1)*.025;
+
+ // Pernas: quadril balança, joelho dobra na passagem e tornozelo empurra o chão.
+ b.legL.hip.rotation.x=moving?swing*(.58+effort*.35):0;
+ b.legR.hip.rotation.x=moving?swing2*(.58+effort*.35):0;
+ b.legL.knee.rotation.x=moving?Math.max(0,-Math.cos(phase))*(.75+effort*.65)+.08:0;
+ b.legR.knee.rotation.x=moving?Math.max(0,Math.cos(phase))*(.75+effort*.65)+.08:0;
+ b.legL.ankle.rotation.x=moving?Math.sin(phase-.7)*.38:0;
+ b.legR.ankle.rotation.x=moving?Math.sin(phase+Math.PI-.7)*.38:0;
+
+ // Braços balançam ao contrário das pernas, com cotovelo natural.
+ b.armL.shoulder.rotation.x=moving?swing2*(.5+effort*.42):Math.sin(t*1.7)*.035;
+ b.armR.shoulder.rotation.x=moving?swing*(.5+effort*.42):-Math.sin(t*1.7)*.035;
+ b.armL.shoulder.rotation.z=.1+(moving?effort*.08:0);
+ b.armR.shoulder.rotation.z=-.1-(moving?effort*.08:0);
+ b.armL.elbow.rotation.x=moving?-.35-effort*.55+Math.max(0,swing)*.25:-.12;
+ b.armR.elbow.rotation.x=moving?-.35-effort*.55+Math.max(0,swing2)*.25:-.12;
+ b.armL.wrist.rotation.x=moving?swing*.18:0;
+ b.armR.wrist.rotation.x=moving?swing2*.18:0;
+
+ if(!grounded){
+  const rising=verticalVelocity>0;
+  b.legL.hip.rotation.x=rising?-.65:-.25;b.legR.hip.rotation.x=rising?.35:.15;
+  b.legL.knee.rotation.x=rising?1.05:.45;b.legR.knee.rotation.x=rising?.55:.8;
+  b.armL.shoulder.rotation.z=2.45;b.armR.shoulder.rotation.z=-2.45;
+  b.armL.elbow.rotation.x=-.25;b.armR.elbow.rotation.x=-.25;
+  b.spine.rotation.x=rising?-.08:.16;
+ }
+ if(action==='aim'&&grounded){
+  b.armR.shoulder.rotation.x=-1.48;b.armR.shoulder.rotation.z=-.08;b.armR.elbow.rotation.x=-.08;
+  b.armL.shoulder.rotation.x=-1.25;b.armL.shoulder.rotation.z=.38;b.armL.elbow.rotation.x=-.72;
+  b.chest.rotation.y=-.18;b.head.rotation.y=.18;
+ }
+ if(action==='wave'&&grounded){
+  b.armR.shoulder.rotation.z=-2.75;b.armR.shoulder.rotation.x=0;
+  b.armR.elbow.rotation.x=-.25+Math.sin(t*9)*.55;
+  b.head.rotation.z=Math.sin(t*3)*.06;
+ }
+ if(action==='dance'&&grounded){
+  const beat=Math.sin(t*6);
+  b.root.position.y+=Math.abs(Math.cos(t*6))*.09;
+  b.root.rotation.z=beat*.13;b.chest.rotation.y=beat*.32;
+  b.armL.shoulder.rotation.z=2.35+beat*.35;b.armR.shoulder.rotation.z=-2.35+beat*.35;
+  b.armL.elbow.rotation.x=-.5+Math.cos(t*6)*.4;b.armR.elbow.rotation.x=-.5-Math.cos(t*6)*.4;
+  b.legL.hip.rotation.x=beat*.38;b.legR.hip.rotation.x=-beat*.38;
+  b.legL.knee.rotation.x=Math.max(0,beat)*.7;b.legR.knee.rotation.x=Math.max(0,-beat)*.7;
+ }
+ character.scale.y=config.height*(1-landSquash*.13);
+}
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+animate();
+statusBox.textContent='Personagem pronto: use WASD ou o analógico';
+}
+</script>
+</body>
+</html>
