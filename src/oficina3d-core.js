@@ -536,6 +536,164 @@ function exportarSTL(modelo) {
     }
   return stl + 'endsolid oficina3d\n';
 }
+
+/* ---------- Veículo: caminhão basculante detalhado ---------- */
+function criarCaminhaoBasculante(opcoes) {
+  const cfg = Object.assign({ cabine: 0xe8e6df, cacamba: 0x9aa0a2, chassi: 0x3c414d }, opcoes || {});
+  const mats = {
+    cabine: material(cfg.cabine, .38, .18), cacamba: material(cfg.cacamba, .55, .35),
+    cacambaEscura: material(0x59665f, .6, .3), chassi: material(cfg.chassi, .65, .3),
+    escuro: material(0x22262d, .55, .25), pneu: material(0x17191c, .92),
+    metal: material(0xb9bec4, .32, .75), cromado: material(0xd7dde2, .16, .9),
+    vidro: new THREE.MeshPhysicalMaterial ? new THREE.MeshPhysicalMaterial({
+      color: 0xbfe0ea, roughness: .06, metalness: .1, transparent: true, opacity: .72
+    }) : material(0xbfe0ea, .12, .4),
+    farol: new THREE.MeshBasicMaterial({ color: 0xfff3c4 }),
+    lanterna: new THREE.MeshBasicMaterial({ color: 0xd92b20 }),
+    giroflex: new THREE.MeshBasicMaterial({ color: 0xffb400 }),
+    placa: material(0x0d7a4d, .5)
+  };
+  const grupo = new THREE.Group(); grupo.name = 'CaminhaoBasculante';
+  function caixa(pai, w, h, d, mat, x, y, z, rz) {
+    const m = peca(pai, new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+    if (rz) m.rotation.z = rz;
+    return m;
+  }
+  function cilindro(pai, raio, comprimento, mat, x, y, z, eixo) {
+    const m = peca(pai, new THREE.CylinderGeometry(raio, raio, comprimento, 32), mat, x, y, z);
+    if (eixo === 'z') m.rotation.x = Math.PI / 2;
+    if (eixo === 'x') m.rotation.z = Math.PI / 2;
+    return m;
+  }
+  // chassi e tanques
+  caixa(grupo, 6.9, .28, 1.5, mats.chassi, .35, .82, 0);
+  caixa(grupo, 6.4, .18, 1.15, mats.escuro, .35, .62, 0);
+  cilindro(grupo, .34, 1.15, mats.metal, -.55, .62, .82, 'x');
+  caixa(grupo, 1.0, .62, .5, mats.chassi, .75, .62, -.82);
+  // cabine
+  const cabine = new THREE.Group(); cabine.position.set(-2.55, 0, 0); grupo.add(cabine);
+  caixa(cabine, 1.85, 1.55, 2.25, mats.cabine, 0, 1.72, 0);
+  caixa(cabine, 1.95, .5, 2.3, mats.cabine, -.02, .82, 0);
+  caixa(cabine, 1.7, .16, 2.32, mats.escuro, -.05, 2.56, 0); // quebra-sol
+  const parabrisa = caixa(cabine, .08, 1.02, 2.02, mats.vidro, -.94, 2.0, 0);
+  parabrisa.rotation.z = -.06;
+  caixa(cabine, .06, .1, 2.05, mats.escuro, -.97, 1.46, 0);
+  for (const lado of [-1, 1]) {
+    caixa(cabine, 1.15, .78, .06, mats.vidro, -.18, 2.02, lado * 1.14);
+    caixa(cabine, 1.3, .07, .05, mats.escuro, -.1, 1.6, lado * 1.15);
+    caixa(cabine, .34, .07, .06, mats.escuro, .38, 1.48, lado * 1.16); // maçaneta
+    // espelhos com braço
+    cilindro(cabine, .025, .55, mats.escuro, -.82, 2.25, lado * 1.32, 'z');
+    caixa(cabine, .09, .52, .3, mats.escuro, -.82, 2.05, lado * 1.58);
+    caixa(cabine, .03, .44, .24, mats.cromado, -.87, 2.05, lado * 1.58);
+    caixa(cabine, .09, .3, .26, mats.escuro, -.82, 1.58, lado * 1.55);
+    // para-lama dianteiro
+    const paralamas = peca(cabine, new THREE.TorusGeometry(.68, .13, 14, 28, Math.PI),
+      mats.chassi, .05, .72, lado * 1.02);
+    paralamas.rotation.y = Math.PI / 2;
+    caixa(cabine, .55, .09, .3, mats.escuro, .35, .48, lado * 1.08); // degrau
+  }
+  // frente: grade, faróis, para-choque, placa
+  caixa(cabine, .1, .42, 1.55, mats.escuro, -.98, 1.08, 0);
+  for (let i = 0; i < 7; i++)
+    caixa(cabine, .04, .34, .09, mats.metal, -1.04, 1.08, -.66 + i * .22);
+  caixa(cabine, .16, .42, 2.34, mats.cabine, -.98, .58, 0);
+  for (const lado of [-1, 1]) {
+    caixa(cabine, .08, .3, .52, mats.escuro, -1.05, .62, lado * .82);
+    esfera(cabine, .1, mats.farol, -1.1, .66, lado * .72, .45, 1, 1);
+    esfera(cabine, .1, mats.farol, -1.1, .66, lado * .94, .45, 1, 1);
+    esfera(cabine, .07, mats.farol, -1.1, .48, lado * .82, .45, 1, 1);
+    const limpador = caixa(cabine, .03, .62, .045, mats.escuro, -1.0, 1.72, lado * .48);
+    limpador.rotation.x = lado * .5;
+  }
+  caixa(cabine, .04, .2, .72, mats.placa, -1.08, .58, 0);
+  cilindro(cabine, .17, .3, mats.giroflex, .55, 2.82, 0); // giroflex
+  cilindro(cabine, .2, .07, mats.escuro, .55, 2.66, 0);
+
+  // caçamba basculante (gira no eixo traseiro)
+  const eixoBasculante = new THREE.Group();
+  eixoBasculante.position.set(3.55, 1.28, 0); grupo.add(eixoBasculante);
+  const cacamba = new THREE.Group(); cacamba.position.set(-2.55, 0, 0); eixoBasculante.add(cacamba);
+  caixa(cacamba, 5.1, .18, 2.3, mats.cacamba, 0, .1, 0); // assoalho
+  for (const lado of [-1, 1]) {
+    caixa(cacamba, 5.1, 1.5, .12, mats.cacamba, 0, .92, lado * 1.1);
+    caixa(cacamba, 5.16, .14, .2, mats.cacambaEscura, 0, 1.7, lado * 1.1);
+    for (let i = 0; i < 6; i++) // nervuras laterais
+      caixa(cacamba, .34, 1.42, .14, mats.cacambaEscura, -2.15 + i * .86, .9, lado * 1.18);
+    // grade de proteção lateral
+    cilindro(grupo, .035, 2.4, mats.cromado, .55, .78, lado * 1.18, 'x');
+    cilindro(grupo, .035, 2.4, mats.cromado, .55, .48, lado * 1.18, 'x');
+    for (const x of [-.55, .55, 1.65])
+      cilindro(grupo, .03, .42, mats.cromado, x, .63, lado * 1.18);
+  }
+  caixa(cacamba, .14, 1.72, 2.3, mats.cacamba, -2.52, 1.0, 0); // parede frontal
+  const protecao = caixa(cacamba, 1.35, .14, 2.34, mats.cacamba, -3.05, 1.95, 0);
+  protecao.rotation.z = .1; // aba sobre a cabine
+  // portas traseiras com quadros e dobradiças
+  for (const lado of [-1, 1]) {
+    caixa(cacamba, .12, 1.5, 1.08, mats.cacambaEscura, 2.58, .92, lado * .56);
+    for (const dy of [.45, 1.25]) for (const dz of [.28, .82])
+      caixa(cacamba, .05, .62, .42, mats.cacamba, 2.65, dy, lado * dz);
+    for (const dy of [.35, .92, 1.5])
+      caixa(cacamba, .1, .16, .12, mats.escuro, 2.66, dy, lado * .06);
+  }
+  // pistão hidráulico
+  const pistaoBase = cilindro(grupo, .11, 1.15, mats.escuro, -1.15, 1.15, 0);
+  pistaoBase.rotation.z = .5;
+  const pistao = cilindro(grupo, .075, 1.25, mats.cromado, -1.32, 1.85, 0);
+  pistao.rotation.z = .5;
+  // traseira: para-choque, lanternas, para-barros
+  caixa(grupo, .18, .22, 2.2, mats.escuro, 3.78, .48, 0);
+  for (const lado of [-1, 1]) {
+    caixa(grupo, .14, .34, .55, mats.escuro, 3.68, .82, lado * .82);
+    caixa(grupo, .05, .2, .42, mats.lanterna, 3.76, .86, lado * .82);
+    esfera(grupo, .07, mats.lanterna, 3.88, .48, lado * .95, .5, 1, 1);
+    caixa(grupo, .08, .62, .62, mats.escuro, 3.28, .48, lado * 1.02);
+  }
+  // rodas com pneu, aro e parafusos
+  const rodas = [];
+  function roda(x, z, dupla) {
+    const conjunto = new THREE.Group(); conjunto.position.set(x, .58, z); grupo.add(conjunto);
+    const deslocamentos = dupla ? [-.17, .17] : [0];
+    for (const dz of deslocamentos) {
+      const pneu = cilindro(conjunto, .58, .3, mats.pneu, 0, 0, dz, 'z');
+      for (let i = 0; i < 18; i++) { // sulcos
+        const angulo = i / 18 * Math.PI * 2;
+        caixa(conjunto, .13, .07, .32, mats.escuro,
+          Math.cos(angulo) * .57, Math.sin(angulo) * .57, dz).rotation.z = angulo;
+      }
+      cilindro(conjunto, .31, .32, mats.metal, 0, 0, dz, 'z');
+      cilindro(conjunto, .13, .36, mats.chassi, 0, 0, dz, 'z');
+      for (let i = 0; i < 8; i++) {
+        const angulo = i / 8 * Math.PI * 2;
+        esfera(conjunto, .035, mats.escuro,
+          Math.cos(angulo) * .2, Math.sin(angulo) * .2, dz + (z > 0 ? .18 : -.18));
+      }
+    }
+    rodas.push(conjunto);
+    return conjunto;
+  }
+  roda(-2.5, 1.02); roda(-2.5, -1.02);
+  roda(1.85, 1.0, true); roda(1.85, -1.0, true);
+  roda(3.05, 1.0, true); roda(3.05, -1.0, true);
+
+  return {
+    grupo, rodas, eixoBasculante,
+    bascular: function (fracao) {
+      const angulo = Math.max(0, Math.min(1, fracao)) * .62;
+      eixoBasculante.rotation.z = angulo;
+      pistao.scale.y = 1 + angulo * .85;
+      pistao.position.y = 1.85 + angulo * .42;
+    },
+    girarRodas: function (distancia) {
+      for (const rodaAtual of rodas) rodaAtual.rotation.z -= distancia / .58;
+    },
+    mostrarMalha: function (mostrar) {
+      Object.values(mats).forEach(m => { if ('wireframe' in m) m.wireframe = !!mostrar; });
+    }
+  };
+}
+
 /* Renderização de qualidade: mesma receita em todos os projetos */
 function prepararRenderizador(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -566,9 +724,9 @@ function iluminarCena(cena, alvo) {
 }
 
 global.Oficina3D = {
-  versao: '3.0.0', PADRAO,
+  versao: '3.1.0', PADRAO,
   criarPersonagem, analisarImagem, paletaDaImagem, imagemParaPersonagem,
   imagemParaVoxels, capturarQuadro, reconstruirVolume, voxelsParaObjeto,
-  exportarSTL, prepararRenderizador, iluminarCena
+  exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante
 };
 })(typeof window !== 'undefined' ? window : this);

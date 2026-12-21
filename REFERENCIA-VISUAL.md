@@ -37,3 +37,16 @@ atualizado com cada lote novo.
 As imagens são referência de estilo e qualidade. O personagem da
 Oficina é criação própria nesse padrão, sem copiar o modelo vendido
 no TurboSquid nem baixar o arquivo dele sem licença.
+
+## Veículos (lote de 2026-12-21)
+
+Caminhão basculante de transferência como referência de veículo:
+cabine branca detalhada (para-brisa refletivo, quebra-sol, grade,
+faróis duplos, para-choque, placa, espelhos com braço, giroflex
+amarelo), caçamba cinza com nervuras laterais, aba de proteção sobre
+a cabine, portas traseiras com quadros e dobradiças, chassi com
+tanque e grades laterais, pistão hidráulico, rodas duplas traseiras
+com sulcos, aro e parafusos, lanternas e para-barros. Vistas de
+frente, lado, traseira, malha e modelo cinza. A Oficina reproduz o
+padrão com veículo próprio genérico, sem marca nem placa do modelo
+de referência, e com a caçamba basculando de verdade.

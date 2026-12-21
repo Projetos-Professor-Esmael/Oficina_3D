@@ -78,6 +78,9 @@ button.dark{background:linear-gradient(180deg,#405a7d,#22314e);box-shadow:0 4px 
  <div id="scanStatus" style="font-size:12px;font-weight:850;margin:7px 0">Nenhuma captura ainda</div>
  <div class="row"><button id="buildScanBtn" class="green">🧊 Gerar 3D</button><button id="clearScanBtn" class="dark">Limpar</button></div>
  <button id="exportStlBtn" style="width:100%;margin-top:7px">⬇️ Baixar modelo STL</button>
+ <h2>🚛 VEÍCULO</h2>
+ <div class="row"><button id="truckBtn">🚛 Caminhão</button><button id="characterBtn" class="dark">🧍 Personagem</button></div>
+ <label>Bascular caçamba <span id="tipValue">0%</span><input id="tip" type="range" min="0" max="1" step="0.01" value="0"></label>
  <h2>GUARDAR</h2>
  <div class="row"><button id="saveBtn" class="green">💾 Salvar</button><button id="photoBtn" class="dark">📸 Foto PNG</button></div>
 </aside>
@@ -232,6 +235,28 @@ document.getElementById('wireBtn').onclick = e => {
 document.getElementById('meshBtn').onclick = e => {
   mostrarMalha = !mostrarMalha; e.currentTarget.classList.toggle('active', mostrarMalha);
   personagem.mostrarMalha(mostrarMalha);
+};
+let caminhao = null;
+document.getElementById('truckBtn').onclick = () => {
+  if (!caminhao){
+    caminhao = Oficina3D.criarCaminhaoBasculante();
+    caminhao.grupo.position.set(0, 0, 0);
+    caminhao.grupo.rotation.y = .5;
+    scene.add(caminhao.grupo);
+  }
+  caminhao.grupo.visible = true;
+  personagem.grupo.visible = false;
+  if (modeloEscaneado) modeloEscaneado.visible = false;
+  avisar('Caminhão basculante na cena. Arraste para girar e use o controle Bascular.');
+};
+document.getElementById('characterBtn').onclick = () => {
+  if (caminhao) caminhao.grupo.visible = false;
+  personagem.grupo.visible = true;
+  avisar('Personagem de volta à cena.');
+};
+document.getElementById('tip').oninput = e => {
+  document.getElementById('tipValue').textContent = Math.round(e.target.value * 100) + '%';
+  if (caminhao) caminhao.bascular(Number(e.target.value));
 };
 document.getElementById('saveBtn').onclick = () => {
   localStorage.setItem('oficina3d-personagem-v2', JSON.stringify(config));
