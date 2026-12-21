@@ -849,7 +849,8 @@ function quadro(agora){
   const noEspaco=heroi.grupo.position.y>130;
   capacete.visible=noEspaco&&temMochila;
   scene.background=new THREE.Color(noEspaco?0x02030d:0x9fd4f2);
-  if(scene.fog)scene.fog.color.set(noEspaco?0x02030d:0x9fd4f2);
+  if(scene.fog){scene.fog.color.set(noEspaco?0x02030d:0x9fd4f2);
+    scene.fog.near=noEspaco?500:45;scene.fog.far=noEspaco?3200:110;}
   distancia=noEspaco?13:8.5;
   voando=false;
   if(temMochila&&!veiculoAtual&&(segurandoPulo||teclas.Space)&&combustivel>0&&
