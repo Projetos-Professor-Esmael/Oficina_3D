@@ -386,11 +386,47 @@ function analyzeCanvas(source,width,height){
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const i=(y*width+x)*4;
   const distance=Math.hypot(data[i]-bg[0],data[i+1]-bg[1],data[i+2]-bg[2]);
-  const inside=data[i+3]>35&&distance>42;
+  const skinTone=data[i]>95&&data[i+1]>38&&data[i+2]>18&&data[i]>data[i+1]+18&&data[i+1]>data[i+2]+8;
+  const inside=data[i+3]>35&&distance>42&&!skinTone;
   mask[y*width+x]=inside?1:0;
   if(inside){count++;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}
  }
- return {data,mask,width,height,bounds:{minX,maxX,minY,maxY},count};
+ // limpeza: remove pontos isolados e fecha buracos pequenos da silhueta
+ const clean=new Uint8Array(width*height);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  let neighbors=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+   const nx=x+dx,ny=y+dy;
+   if(nx>=0&&ny>=0&&nx<width&&ny<height&&mask[ny*width+nx])neighbors++;
+  }
+  clean[y*width+x]=neighbors>=5?1:0;
+ }
+ // mantém só o maior pedaço conectado: some sacola, cadeira e cabo do fundo
+ const seen=new Uint8Array(width*height);let best=[];
+ for(let start=0;start<width*height;start++){
+  if(!clean[start]||seen[start])continue;
+  const stack=[start],component=[];seen[start]=1;
+  while(stack.length){
+   const current=stack.pop();component.push(current);
+   const cx=current%width,cy=Math.floor(current/width);
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=cx+dx,ny=cy+dy;
+    if(nx<0||ny<0||nx>=width||ny>=height)continue;
+    const next=ny*width+nx;
+    if(clean[next]&&!seen[next]){seen[next]=1;stack.push(next)}
+   }
+  }
+  if(component.length>best.length)best=component;
+ }
+ const objectMask=new Uint8Array(width*height);
+ let oMinX=width,oMaxX=0,oMinY=height,oMaxY=0;
+ for(const index of best){
+  objectMask[index]=1;
+  const x=index%width,y=Math.floor(index/width);
+  oMinX=Math.min(oMinX,x);oMaxX=Math.max(oMaxX,x);
+  oMinY=Math.min(oMinY,y);oMaxY=Math.max(oMaxY,y);
+ }
+ return {data,mask:objectMask,width,height,bounds:{minX:oMinX,maxX:oMaxX,minY:oMinY,maxY:oMaxY},count:best.length};
 }
 function clearScannedModel(){
  if(scannedModel){scene.remove(scannedModel);scannedModel=null}
@@ -401,7 +437,7 @@ function showVoxelModel(voxels,voxelSize){
  if(character)character.visible=false;
  scannedModel=new THREE.Group();scannedModel.name='Modelo escaneado';
  const geometry=new THREE.BoxGeometry(voxelSize,voxelSize,voxelSize);
- const material=new THREE.MeshStandardMaterial({roughness:.68,metalness:.03,vertexColors:true});
+ const material=new THREE.MeshStandardMaterial({roughness:.62,metalness:.04});
  const instanced=new THREE.InstancedMesh(geometry,material,voxels.length);
  const matrix=new THREE.Matrix4(),color=new THREE.Color();
  voxels.forEach((voxel,index)=>{
@@ -456,7 +492,17 @@ for(const id of ['depth','detail']){
 }
 function captureFrame(source,angle){
  const width=96,height=96;
- const analyzed=analyzeCanvas(source,width,height);
+ let frameSource=source;
+ const sourceWidth=source.videoWidth||source.naturalWidth||source.width;
+ const sourceHeight=source.videoHeight||source.naturalHeight||source.height;
+ if(sourceWidth>sourceHeight*1.15){
+  const rotated=document.createElement('canvas');rotated.width=height;rotated.height=width;
+  const rctx=rotated.getContext('2d');
+  rctx.translate(height/2,width/2);rctx.rotate(Math.PI/2);
+  rctx.drawImage(source,-width/2,-height/2,width,height);
+  frameSource=rotated;
+ }
+ const analyzed=analyzeCanvas(frameSource,width,height);
  if(analyzed.count<80){setScanStatus('Objeto não detectado. Aproxime, melhore a luz e use fundo liso.');return false}
  scanFrames.push({angle,...analyzed});
  setScanStatus(`Captura ${scanFrames.length}/12 feita (${Math.round(angle*180/Math.PI)}°). Gire o objeto mais 30°.`);
@@ -497,13 +543,9 @@ document.getElementById('videoFile').onchange=async e=>{
 function buildVisualHull(){
  if(scanFrames.length<6){setScanStatus('Capture pelo menos 6 lados do objeto; o ideal são 12.');return}
  const resolution=44,voxels=[];
- // limites verticais comuns das silhuetas
- let top=0,bottom=1;
- for(const frame of scanFrames){
-  top=Math.max(top,frame.bounds.minY/frame.height);
-  bottom=Math.min(bottom,frame.bounds.maxY/frame.height);
- }
- if(bottom<=top){top=.05;bottom=.95}
+ const ratios=scanFrames.map(f=>(f.bounds.maxX-f.bounds.minX+1)/Math.max(1,f.bounds.maxY-f.bounds.minY+1)).sort((a,b)=>a-b);
+ const widthRatio=ratios[Math.floor(ratios.length/2)]||.5;
+ const modelRadius=Math.max(.28,Math.min(1.55,3.1*widthRatio/2));
  for(let ix=0;ix<resolution;ix++)for(let iy=0;iy<resolution;iy++)for(let iz=0;iz<resolution;iz++){
   const x=ix/(resolution-1)*2-1;
   const y=iy/(resolution-1);
@@ -512,20 +554,30 @@ function buildVisualHull(){
   let inside=true,r=0,g=0,b=0,seen=0;
   for(const frame of scanFrames){
    const u=x*Math.cos(frame.angle)-z*Math.sin(frame.angle);
-   const px=Math.round((u*.5+.5)*(frame.width-1));
-   const py=Math.round((top+(1-y)*(bottom-top))*(frame.height-1));
+   const centerX=(frame.bounds.minX+frame.bounds.maxX)/2;
+   const halfWidth=(frame.bounds.maxX-frame.bounds.minX)/2;
+   const px=Math.round(centerX+u*halfWidth);
+   const py=Math.round(frame.bounds.minY+(1-y)*(frame.bounds.maxY-frame.bounds.minY));
    if(px<0||px>=frame.width||py<0||py>=frame.height||!frame.mask[py*frame.width+px]){inside=false;break}
    const i=(py*frame.width+px)*4;
    r+=frame.data[i];g+=frame.data[i+1];b+=frame.data[i+2];seen++;
   }
   if(inside&&seen)voxels.push({
-   x:x*1.55,y:y*3.1+.08,z:z*1.55,
+   x:x*modelRadius,y:y*3.1+.08,z:z*modelRadius,
    r:r/seen,g:g/seen,b:b/seen
   });
  }
  if(!voxels.length){setScanStatus('Não consegui fechar o volume. Refaça com fundo liso, mesma distância e giros regulares.');return}
- showVoxelModel(voxels,3.1/resolution);
- setScanStatus(`Escaneamento pronto: ${voxels.length.toLocaleString('pt-BR')} blocos a partir de ${scanFrames.length} lados.`);
+ const occupied=new Set(voxels.map(v=>[v.x,v.y,v.z].map(n=>n.toFixed(3)).join(',')));
+ const stepX=2*modelRadius/(resolution-1),stepY=3.1/(resolution-1);
+ const solid=voxels.filter(v=>{
+  let neighbors=0;
+  for(const [dx,dy,dz] of [[stepX,0,0],[-stepX,0,0],[0,stepY,0],[0,-stepY,0],[0,0,stepX],[0,0,-stepX]])
+   if(occupied.has([v.x+dx,v.y+dy,v.z+dz].map(n=>n.toFixed(3)).join(',')))neighbors++;
+  return neighbors>=2;
+ });
+ showVoxelModel(solid.length?solid:voxels,3.1/resolution);
+ setScanStatus(`Escaneamento pronto: ${(solid.length||voxels.length).toLocaleString('pt-BR')} blocos a partir de ${scanFrames.length} lados.`);
 }
 document.getElementById('buildScanBtn').onclick=buildVisualHull;
 document.getElementById('clearScanBtn').onclick=()=>{
