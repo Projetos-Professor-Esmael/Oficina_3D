@@ -988,6 +988,8 @@ function quadro(agora){
   });
   if(noMar(heroi.grupo.position.x,heroi.grupo.position.z)&&!veiculoAtual&&!voando&&heroi.grupo.position.y<.4){
     vy=0;
+  }else if(noEspaco&&!veiculoAtual){
+    // inércia espacial já aplicada acima
   }else if(!noChao||vy!==0||heroi.grupo.position.y>soloAtual+.02){
     if(!voando)vy-=gravidadeAtual*dt;
     heroi.grupo.position.y+=vy*dt;
