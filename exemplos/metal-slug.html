@@ -41,6 +41,13 @@
   overflow:hidden;pointer-events:none;z-index:4;display:none}
  .barraVida i{display:block;height:100%;background:#43d94f;transition:width .18s}
  .barraVida b{display:block;height:100%;background:#43d94f;transition:width .18s}
+ @media (orientation:landscape) and (max-height:500px){
+  #botoes{grid-template-columns:repeat(5,54px);gap:7px}
+  #botoes button{width:54px;height:54px;font-size:24px}
+  #analogico{width:118px;height:118px}
+  #hud{max-width:46vw;font-size:12px;padding:7px 10px}
+  #navegacao{top:calc(64px + env(safe-area-inset-top));font-size:12px}
+ }
  #navegacao{position:fixed;top:calc(96px + env(safe-area-inset-top));left:50%;
   transform:translateX(-50%);background:rgba(8,18,38,.82);color:#fff;
   padding:8px 14px;border-radius:999px;font-size:14px;z-index:6;display:none;
@@ -61,7 +68,7 @@
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
@@ -69,7 +76,7 @@
 </div>
 <div id="navegacao"></div><div id="agua"></div><div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
-<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button></div>
+<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
@@ -860,6 +867,18 @@ function golpeFacao(){
 document.getElementById('faca').onclick=golpeFacao;
 document.getElementById('camera').onclick=trocarCamera;
 document.getElementById('turbo').onclick=()=>{};
+document.getElementById('girar').onclick=async()=>{
+  try{
+    if(!document.fullscreenElement)
+      await document.documentElement.requestFullscreen();
+    if(screen.orientation&&screen.orientation.lock)
+      await screen.orientation.lock('landscape');
+  }catch(e){
+    const placarGirar=document.getElementById('placar');
+    if(placarGirar)placarGirar.textContent=
+      '🔄 Vire o celular de lado para usar na horizontal';
+  }
+};
 // navegação espacial até Plutão: 🧭 troca o destino
 const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.position})),
   {nome:'Terra · San Andreas',pos:()=>new THREE.Vector3(7.5,0,7.5)},
@@ -1086,7 +1105,9 @@ function quadro(agora){
     if(dirFrenteP.lengthSq()<.01)dirFrenteP.copy(dirLadoP).cross(normalAtual);
     const movimentoP=dirFrenteP.normalize().multiplyScalar(frente)
       .add(dirLadoP.normalize().multiplyScalar(lado));
-    velocidade=velocidadeBase*Math.min(1,comprimento);
+    velocidade=(comprimento>.92?7.4:4.3)*Math.min(1,comprimento);
+    voando=false;
+    propulsoresLaterais.forEach(c=>c.visible=false);
     if(movimentoP.lengthSq()>.001){
       heroi.grupo.position.addScaledVector(movimentoP.normalize(),velocidade*dt);
       heroi.grupo.position.copy(centroP).add(heroi.grupo.position.clone()
@@ -1169,7 +1190,7 @@ function quadro(agora){
       combustivel=Math.max(0,combustivel-
         dt*(turboMochila?1000/45:1000/600));
     }
-    if(temMochila&&comprimento>.08&&combustivel>0&&!(corpoPousado&&noChao)){
+    if(temMochila&&comprimento>.08&&combustivel>0&&!(corpoPousado&&noChao)&&!noChao){
       const direcaoCamera=new THREE.Vector3();camera.getWorldDirection(direcaoCamera);
       const ladoCamera=new THREE.Vector3().crossVectors(direcaoCamera,camera.up).normalize();
       velocidadeEspacial.addScaledVector(direcaoCamera,frente*30*dt);
@@ -1194,9 +1215,10 @@ function quadro(agora){
     for(const corpo of corposCelestes){
       const deltaP=heroi.grupo.position.clone().sub(corpo.grupo.position);
       const distanciaP=deltaP.length();
-      if(distanciaP<=corpo.raio+.05&&distanciaP>.01){
+      if(distanciaP<=corpo.raio+.38&&distanciaP>.01){
         const normalLocal=deltaP.normalize();
-        if(velocidadeEspacial.dot(normalLocal)<=.6){
+        if(velocidadeEspacial.dot(normalLocal)<=2.2&&
+           !(segurandoPulo||teclas.Space||segurandoTurbo)){
           heroi.grupo.position.copy(corpo.grupo.position)
             .addScaledVector(normalLocal,corpo.raio);
           velocidadeEspacial.set(0,0,0);vy=0;
