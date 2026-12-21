@@ -28,13 +28,17 @@ Espaço: pular · F ou 🔫: atirar · <span id="placar">Zumbis: 10</span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
+window.addEventListener('error',e=>{
+  document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
+   '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
+});
 const canvas=document.getElementById('c');
 const renderer=Oficina3D.prepararRenderizador(canvas);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fc7e8);
 scene.fog=new THREE.Fog(0x9fc7e8,45,110);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,300);
-Oficina3D.iluminarCena(scene,new THREE.Vector3());
+Oficina3D.iluminarCena(scene);
 
 // mundo: chão, ruas cruzadas, prédios dos dois lados, árvores e caixas
 const chao=new THREE.Mesh(new THREE.PlaneGeometry(140,140),
