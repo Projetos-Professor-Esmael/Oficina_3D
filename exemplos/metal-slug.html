@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exemplo — Personagem Oficina3D dentro de um jogo estilo Metal Slug</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fc7e8;font-family:system-ui,sans-serif}
+#scene{position:fixed;inset:0;touch-action:none}
+#hud{position:fixed;left:12px;top:12px;z-index:5;background:#ffffffdd;border-radius:14px;padding:10px 14px;color:#17365d;font-weight:800;font-size:14px}
+#buttons{position:fixed;right:12px;bottom:14px;z-index:5;display:flex;gap:8px}
+button{border:0;border-radius:50%;width:64px;height:64px;font-size:24px;color:#fff;background:linear-gradient(180deg,#ff7a5c,#e83a1f);box-shadow:0 4px 0 #a32412}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="hud">◀ ▶ mover &nbsp;·&nbsp; Espaço pular &nbsp;·&nbsp; F atirar<br>Herói e inimigos criados pela biblioteca Oficina3D</div>
+<div id="buttons"><button id="jumpBtn">⬆️</button><button id="fireBtn">🔥</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../src/oficina3d-core.js"></script>
+<script>
+// Exemplo de reaproveitamento: o jogo só decide controles e regras;
+// personagem, esqueleto e animação vêm da biblioteca Oficina3D.
+const canvas = document.getElementById('scene');
+const renderer = Oficina3D.prepararRenderizador(canvas);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fc7e8);
+scene.fog = new THREE.Fog(0x9fc7e8, 24, 70);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, .1, 160);
+Oficina3D.iluminarCena(scene);
+function caixa(w,h,d,cor,x,y,z){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshStandardMaterial({color:cor,roughness:.85}));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;
+}
+caixa(90,1,16,0x77a86b,0,-.55,0);
+caixa(90,.1,5,0x46515e,0,.02,0);
+for(let i=0;i<16;i++) caixa(2.4,3+(i%4),2.4,[0xb5493f,0x3565a8,0xd98a2b,0x2f7d6b][i%4],-34+i*4.6,1.5,-6.5);
+for(let i=0;i<10;i++) caixa(1.1,1.1,1.1,0x9a6b3f,-26+i*6,.55,2.6);
+
+const heroi = Oficina3D.criarPersonagem({ estilo:'neon', roupa:0x14181f, calca:0x14181f, detalhe:0x39ff6a });
+heroi.grupo.position.set(-6,0,0); heroi.grupo.rotation.y = Math.PI/2;
+scene.add(heroi.grupo);
+const inimigos = [];
+for (let i=0;i<4;i++){
+  const inimigo = Oficina3D.criarPersonagem({
+    estilo: i%2 ? 'robo' : 'soldado',
+    roupa: [0x8a3324,0x5b4a8a,0x74622a,0x33475b][i],
+    calca: 0x3a3f4a, detalhe: 0xffc93c
+  });
+  inimigo.grupo.position.set(4+i*6,0,(i%2?1.4:-1.4));
+  inimigo.grupo.rotation.y = -Math.PI/2;
+  scene.add(inimigo.grupo);
+  inimigos.push({ personagem:inimigo, vida:3, fase:Math.random()*6 });
+}
+const tiros = [];
+const teclas = {};
+let velocidadeY = 0, noChao = true, atirandoAte = 0, tempo = 0;
+addEventListener('keydown', e => { teclas[e.code]=true;
+  if(e.code==='Space'){e.preventDefault();pular();}
+  if(e.code==='KeyF') atirar();
+});
+addEventListener('keyup', e => teclas[e.code]=false);
+function pular(){ if(noChao){ velocidadeY=5.6; noChao=false; } }
+function atirar(){
+  atirandoAte = tempo + .35;
+  const tiro = new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),
+    new THREE.MeshBasicMaterial({color:0xffd34e}));
+  tiro.position.copy(heroi.grupo.position).add(new THREE.Vector3(.75,1.55,0));
+  scene.add(tiro); tiros.push(tiro);
+}
+document.getElementById('jumpBtn').onclick = pular;
+document.getElementById('fireBtn').onclick = atirar;
+let toqueX = null;
+canvas.addEventListener('pointerdown', e => toqueX = e.clientX);
+canvas.addEventListener('pointermove', e => { if(toqueX!==null) heroi.grupo.position.x += (e.clientX-toqueX)*.012, toqueX=e.clientX; });
+canvas.addEventListener('pointerup', () => toqueX = null);
+
+const relogio = new THREE.Clock();
+function animar(){
+  requestAnimationFrame(animar);
+  const dt = Math.min(relogio.getDelta(), .05); tempo += dt;
+  const mover = (teclas.ArrowRight||teclas.KeyD?1:0) - (teclas.ArrowLeft||teclas.KeyA?1:0);
+  heroi.grupo.position.x = Math.max(-30, Math.min(34, heroi.grupo.position.x + mover*5.4*dt));
+  if (mover) heroi.grupo.rotation.y = mover > 0 ? Math.PI/2 : -Math.PI/2;
+  if (!noChao){
+    velocidadeY -= 13.5*dt;
+    heroi.grupo.position.y += velocidadeY*dt;
+    if (heroi.grupo.position.y <= 0){ heroi.grupo.position.y=0; noChao=true; velocidadeY=0; }
+  }
+  heroi.animador.atualizar(dt, {
+    velocidade: Math.abs(mover)*5.4,
+    acao: tempo < atirandoAte ? 'mirar' : undefined,
+    noChao, velocidadeVertical: velocidadeY
+  });
+  for (const item of inimigos){
+    if (!item.personagem.grupo.visible) continue;
+    const alvo = heroi.grupo.position.x;
+    const atual = item.personagem.grupo.position.x;
+    const passo = Math.sign(alvo-atual) * Math.min(Math.abs(alvo-atual), 1.5*dt);
+    item.personagem.grupo.position.x += passo;
+    item.personagem.grupo.rotation.y = alvo >= atual ? Math.PI/2 : -Math.PI/2;
+    item.personagem.animador.atualizar(dt, { velocidade: Math.abs(passo)/Math.max(dt,.001) });
+  }
+  for (let i=tiros.length-1;i>=0;i--){
+    tiros[i].position.x += 22*dt;
+    let acertou = false;
+    for (const item of inimigos){
+      if (!item.personagem.grupo.visible) continue;
+      if (tiros[i].position.distanceTo(
+          item.personagem.grupo.position.clone().add(new THREE.Vector3(0,1.3,0))) < .85){
+        item.vida--; acertou = true;
+        if (item.vida <= 0) item.personagem.grupo.visible = false;
+        break;
+      }
+    }
+    if (acertou || tiros[i].position.x > 44){ scene.remove(tiros[i]); tiros.splice(i,1); }
+  }
+  camera.position.set(heroi.grupo.position.x, 3.1, 10.5);
+  camera.lookAt(heroi.grupo.position.x, 1.5, 0);
+  renderer.render(scene, camera);
+}
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+animar();
+</script>
+</body>
+</html>
