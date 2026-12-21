@@ -700,6 +700,17 @@ function quadro(agora){
     heroi.grupo.position.z=Math.max(-LIMITE,Math.min(LIMITE,heroi.grupo.position.z));
     heroi.grupo.rotation.y=Math.atan2(movimento.x,movimento.z);
   }
+  // mesma física para os outros personagens: ninguém atravessa objeto sólido
+  function empurrarParaForaDosSolidos(pos,raio){
+    for(const s of solidos){
+      const dx=pos.x-s.x,dz=pos.z-s.z;
+      const px=s.ml+raio-Math.abs(dx),pz=s.mp+raio-Math.abs(dz);
+      if(px>0&&pz>0&&pos.y<s.topo-.32){
+        if(px<pz)pos.x=s.x+Math.sign(dx||1)*(s.ml+raio);
+        else pos.z=s.z+Math.sign(dz||1)*(s.mp+raio);
+      }
+    }
+  }
   if(!veiculoAtual)resolverColisoes();
   // pegar a mochila a jato no parque
   if(!temMochila){
@@ -764,11 +775,13 @@ function quadro(agora){
     const distanciaZumbi=delta.length();
     if(distanciaZumbi>1.35){
       z.p.grupo.position.addScaledVector(delta.normalize(),z.velocidade*dt);
+      empurrarParaForaDosSolidos(z.p.grupo.position,.45);
       z.p.grupo.rotation.y=Math.atan2(delta.x,delta.z);
       z.p.animador.atualizar(dt,{velocidade:z.velocidade,noChao:true});
     }else{
       z.p.animador.atualizar(dt,{velocidade:0,acao:'acenar',noChao:true});
-      if(!veiculoAtual&&agora-ultimoDano>900){
+      if(!veiculoAtual&&agora-ultimoDano>900&&
+         Math.abs(heroi.grupo.position.y-z.p.grupo.position.y)<2.2){
         ultimoDano=agora;vida-=8;atualizarStatus();
         if(vida<=0){vida=100;moedas=Math.max(0,moedas-5);
           heroi.grupo.position.set(0,0,0);atualizarStatus();}
@@ -788,10 +801,12 @@ function quadro(agora){
     rebelde.p.grupo.rotation.y=Math.atan2(delta.x,delta.z);
     if(distanciaRebelde>9){
       rebelde.p.grupo.position.addScaledVector(delta.normalize(),rebelde.velocidade*dt);
+      empurrarParaForaDosSolidos(rebelde.p.grupo.position,.45);
       rebelde.p.animador.atualizar(dt,{velocidade:rebelde.velocidade,noChao:true});
     }else{
       rebelde.p.animador.atualizar(dt,{velocidade:0,acao:'mirar',noChao:true});
-      if(!veiculoAtual&&agora-rebelde.ultimoTiro>1700){
+      if(!veiculoAtual&&agora-rebelde.ultimoTiro>1700&&
+         heroi.grupo.position.y-rebelde.p.grupo.position.y<4.5){
         rebelde.ultimoTiro=agora;
         if(Math.random()<.55){vida-=6;atualizarStatus();
           if(vida<=0){vida=100;heroi.grupo.position.set(0,0,0);atualizarStatus();}}
@@ -817,6 +832,7 @@ function quadro(agora){
         heroi.grupo.position.z-prisioneiro.p.grupo.position.z);
     }else{
       prisioneiro.p.grupo.position.x+=dt*3.2;
+      empurrarParaForaDosSolidos(prisioneiro.p.grupo.position,.45);
       prisioneiro.p.grupo.rotation.y=Math.PI/2;
       prisioneiro.p.animador.atualizar(dt,{velocidade:3.2,noChao:true});
     }
@@ -840,6 +856,7 @@ function quadro(agora){
       npc.p.grupo.position.z=Math.max(-82,Math.min(82,npc.p.grupo.position.z));
       npc.p.grupo.rotation.y=npc.angulo;
     }
+    empurrarParaForaDosSolidos(npc.p.grupo.position,.45);
     npc.p.animador.atualizar(dt,{velocidade:andandoNpc?npc.velocidade:0,noChao:true});
     mostrarBarra(npc,npc.p.grupo.position,2.35);
   }
@@ -852,9 +869,11 @@ function quadro(agora){
     const alcance=hostil.tipo==='tubarao'?55:34;
     if(distanciaHostil<alcance&&distanciaHostil>1.55){
       hostil.a.grupo.position.addScaledVector(delta.normalize(),hostil.velocidade*dt);
+      if(hostil.tipo!=='tubarao')empurrarParaForaDosSolidos(hostil.a.grupo.position,.45);
       hostil.a.grupo.rotation.y=Math.atan2(delta.x,delta.z)+Math.PI/2;
       hostil.a.atualizar(dt,hostil.velocidade);
-    }else if(distanciaHostil<=1.55&&!veiculoAtual&&agora-hostil.ultimoAtaque>1100){
+    }else if(distanciaHostil<=1.55&&!veiculoAtual&&agora-hostil.ultimoAtaque>1100&&
+       Math.abs(heroi.grupo.position.y-hostil.a.grupo.position.y)<2.2){
       hostil.ultimoAtaque=agora;vida-=hostil.dano;atualizarStatus();
       efeitoImpacto(heroi.grupo.position.clone().add(new THREE.Vector3(0,1.2,0)),0xff4040);
       if(vida<=0){vida=100;heroi.grupo.position.set(7.5,0,7.5);atualizarStatus();}
@@ -916,6 +935,7 @@ function quadro(agora){
       animal.a.grupo.position.z+=Math.cos(animal.angulo)*animal.velocidade*dt;
       animal.a.grupo.rotation.y=animal.angulo+Math.PI/2;
     }
+    empurrarParaForaDosSolidos(animal.a.grupo.position,.35);
     animal.a.atualizar(dt,andando?animal.velocidade:0);
   }
   for(let i=itens.length-1;i>=0;i--){
