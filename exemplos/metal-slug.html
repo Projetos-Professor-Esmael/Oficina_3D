@@ -195,10 +195,10 @@ const heroi=Oficina3D.criarPersonagem({estilo:'heroi',roupa:0xd8d3c8,calca:0x5d7
   pele:0xf0b28a,cabelo:0x6b4a2f,sapato:0x4a3520});
 scene.add(heroi.grupo);
 const armaHeroi=Oficina3D.criarArma('rifle');
-armaHeroi.position.set(0,-.12,.08);armaHeroi.rotation.x=Math.PI/2;
+armaHeroi.position.set(0,-.12,.08);armaHeroi.rotation.x=Math.PI/2;armaHeroi.scale.setScalar(1.3);
 heroi.ossos.bracoD.pulso.add(armaHeroi);
 const facaoHeroi=Oficina3D.criarArma('facao');
-facaoHeroi.position.set(0,-.18,0);facaoHeroi.rotation.x=Math.PI;
+facaoHeroi.position.set(0,-.18,0);facaoHeroi.rotation.x=Math.PI;facaoHeroi.scale.setScalar(1.45);
 facaoHeroi.visible=false;
 heroi.ossos.bracoD.pulso.add(facaoHeroi);
 const variacoes=[
@@ -398,11 +398,12 @@ function moverAnalogico(e){
   analogico={x:dx/limite,y:dy/limite};
   bola.style.left=(34+dx)+'px';bola.style.top=(34+dy)+'px';
 }
-let vy=0,noChao=true,agachado=false;
+let vy=0,noChao=true,agachado=false,recuoArma=0;
 function pular(){if(noChao){vy=6.2;noChao=false;}}
 document.getElementById('pular').onclick=pular;
 const tiros=[];
 function atirar(){
+  recuoArma=1;
   const direcao=new THREE.Vector3();
   camera.getWorldDirection(direcao);
   const tiro=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.15,8),
@@ -472,6 +473,11 @@ botaoAgachar.onclick=()=>{
 };
 function golpeFacao(){
   armaHeroi.visible=false;facaoHeroi.visible=true;
+  const rastro=new THREE.Mesh(new THREE.TorusGeometry(1.25,.09,10,32,2.1),
+    new THREE.MeshBasicMaterial({color:0xbfe8ff,transparent:true,opacity:.9}));
+  rastro.position.copy(heroi.grupo.position).add(new THREE.Vector3(0,1.35,0));
+  rastro.rotation.set(.4,heroi.grupo.rotation.y,1.2);
+  scene.add(rastro);setTimeout(()=>scene.remove(rastro),260);
   heroi.animador.definirAcao('faca',.55);
   setTimeout(()=>{facaoHeroi.visible=false;armaHeroi.visible=true;},620);
   const alvos=[...rebeldes.map(r=>({e:r,pos:r.p.grupo.position,premio:15})),
@@ -488,8 +494,11 @@ function golpeFacao(){
   }
 }
 document.getElementById('faca').onclick=golpeFacao;
-document.querySelectorAll('#botoes button').forEach(botao=>{
-  botao.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+document.querySelectorAll('#botoes button,#recolher').forEach(botao=>{
+  botao.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();
+    if(botao.onclick)botao.onclick(e);
+  });
   botao.addEventListener('contextmenu',e=>e.preventDefault());
 });
 
@@ -555,6 +564,18 @@ function quadro(agora){
   }
   heroi.animador.atualizar(dt,{velocidade:agachado?0:velocidade,noChao,
     velocidadeVertical:vy,acao:agachado&&!veiculoAtual?'agachar':undefined});
+  if(!facaoHeroi.visible&&!veiculoAtual){
+    const balancoArma=Math.sin(agora*.008)*Math.min(1,velocidade/5)*.05;
+    heroi.ossos.bracoD.ombro.rotation.x=-1.32+balancoArma;
+    heroi.ossos.bracoD.ombro.rotation.z=-.12;
+    heroi.ossos.bracoD.cotovelo.rotation.x=-.32;
+    heroi.ossos.bracoE.ombro.rotation.x=-1.18-balancoArma;
+    heroi.ossos.bracoE.ombro.rotation.z=.42;
+    heroi.ossos.bracoE.cotovelo.rotation.x=-.78;
+    armaHeroi.position.z=.08+recuoArma*.22;
+    armaHeroi.rotation.x=Math.PI/2-recuoArma*.35;
+  }
+  recuoArma=Math.max(0,recuoArma-dt*7);
   // zumbis perseguem o herói pelo mundo
   let vivos=0;
   for(const z of zumbis){
