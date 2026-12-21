@@ -206,7 +206,8 @@ function quadro(agora){
       z.p.animador.atualizar(dt,{velocidade:0,acao:'acenar',noChao:true});
     }
   }
-  document.getElementById('placar').textContent='Zumbis: '+vivos;
+  const placar=document.getElementById('placar');
+  if(placar)placar.textContent='Zumbis: '+vivos;
   for(let i=tiros.length-1;i>=0;i--){
     const tiro=tiros[i];tiro.tempo+=dt;
     tiro.m.position.addScaledVector(tiro.v,dt);

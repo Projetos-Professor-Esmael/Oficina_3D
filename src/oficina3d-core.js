@@ -268,14 +268,23 @@ function desenharOssos(personagem) {
 function criarAnimador(personagem) {
   const o = personagem.ossos;
   let fase = Math.random() * 6, tempo = 0, pouso = 0, estavaNoChao = true;
+  let acaoManual = null, acaoManualAte = 0;
   return {
+    /* Ação momentânea (ex.: mirar ao atirar): vale por `duracao` segundos
+       e depois o animador volta a obedecer à velocidade/estado. */
+    definirAcao: function (acao, duracao) {
+      acaoManual = acao || null;
+      acaoManualAte = tempo + (duracao > 0 ? duracao : .45);
+    },
     atualizar: function (dt, estado) {
       estado = estado || {};
       const velocidade = estado.velocidade || 0;
-      const acao = estado.acao || (velocidade > 4.2 ? 'correr' : velocidade > .15 ? 'andar' : 'parado');
+      tempo += dt;
+      if (acaoManual && tempo > acaoManualAte) acaoManual = null;
+      const acao = estado.acao || acaoManual ||
+        (velocidade > 4.2 ? 'correr' : velocidade > .15 ? 'andar' : 'parado');
       const noChao = estado.noChao !== false;
       const velocidadeVertical = estado.velocidadeVertical || 0;
-      tempo += dt;
       if (!estavaNoChao && noChao) pouso = 1;
       estavaNoChao = noChao;
       pouso = Math.max(0, pouso - dt * 5);
@@ -763,7 +772,7 @@ function iluminarCena(cena, alvo) {
 }
 
 global.Oficina3D = {
-  versao: '3.2.0', PADRAO,
+  versao: '3.2.1', PADRAO,
   criarPersonagem, analisarImagem, paletaDaImagem, imagemParaPersonagem,
   imagemParaVoxels, capturarQuadro, reconstruirVolume, voxelsParaObjeto,
   exportarSTL, prepararRenderizador, iluminarCena, criarCaminhaoBasculante
