@@ -21,10 +21,10 @@
 <div id="hud">🎮 <b>Metal Slug — mundo aberto</b><br>
 Arraste na tela: girar a câmera ao redor (estilo Black/Oficina)<br>
 WASD ou analógico: andar para qualquer lado · Shift: correr<br>
-Espaço: pular · F ou 🔫: atirar · <span id="placar">Zumbis: 10</span></div>
+Espaço: pular · F ou 🔫: atirar · G ou 💣: granada<br>Perto do caminhão ou da moto: E ou 🚪 para entrar/sair<br><span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span></div>
 <div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
-<div id="botoes"><button id="pular">⬆️</button><button id="atirar">🔫</button></div>
+<div id="botoes"><button id="entrar">🚪</button><button id="granada">💣</button><button id="pular">⬆️</button><button id="atirar">🔫</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
@@ -109,6 +109,35 @@ const zumbis=variacoes.map((v,i)=>{
 const caminhao=Oficina3D.criarCaminhaoBasculante();
 caminhao.grupo.position.set(9,0,-13);caminhao.grupo.rotation.y=.45;
 scene.add(caminhao.grupo);
+const moto=Oficina3D.criarMoto({cor:0x1f6fb2});
+moto.grupo.position.set(-8,0,10);moto.grupo.rotation.y=-.7;
+scene.add(moto.grupo);
+const veiculos=[
+ {obj:caminhao,nome:'caminhão basculante',maxima:13,aceleracao:7,raio:4.6,angulo:.45,velocidade:0},
+ {obj:moto,nome:'moto',maxima:19,aceleracao:13,raio:2.2,angulo:-.7,velocidade:0}];
+let veiculoAtual=null;
+const animais=[];
+[['cachorro',2],['galinha',5],['coelho',1],['pombo',4]].forEach(([tipo,quantidade])=>{
+  for(let i=0;i<quantidade;i++){
+    const animal=Oficina3D.criarAnimal(tipo);
+    animal.grupo.position.set(((i*23+tipo.length*7)%44)-22,0,((i*17+tipo.length*11)%44)-22);
+    scene.add(animal.grupo);
+    animais.push({a:animal,angulo:Math.random()*Math.PI*2,tempo:Math.random()*3,
+      velocidade:tipo==='cachorro'?2.2:tipo==='coelho'?2.6:1.1});
+  }
+});
+const itens=[];
+for(let i=0;i<12;i++){
+  const item=new THREE.Mesh(new THREE.OctahedronGeometry(.34),
+    new THREE.MeshBasicMaterial({color:i%3===0?0xff5e7a:i%3===1?0xffd93c:0x5ee0ff}));
+  item.position.set(((i*29)%56)-28,.75,((i*41)%56)-28);
+  scene.add(item);itens.push(item);
+}
+let vida=100,granadas=5,moedas=0,ultimoDano=0;
+function atualizarStatus(){
+  const status=document.getElementById('status');
+  if(status)status.textContent='❤️ '+Math.max(0,Math.round(vida))+' · 💣 '+granadas+' · 🪙 '+moedas;
+}
 
 // câmera livre estilo Black/Oficina: arrastar gira ao redor do herói
 let yaw=.6,pitch=.32,distancia=8.5,arrastando=false,ultimoX=0,ultimoY=0;
@@ -124,7 +153,8 @@ addEventListener('wheel',e=>{distancia=Math.max(4,Math.min(15,distancia+e.deltaY
 
 const teclas={};
 addEventListener('keydown',e=>{teclas[e.code]=true;
-  if(e.code==='Space')pular(); if(e.code==='KeyF')atirar();});
+  if(e.code==='Space')pular(); if(e.code==='KeyF')atirar();
+  if(e.code==='KeyE')entrarOuSair(); if(e.code==='KeyG')jogarGranada();});
 addEventListener('keyup',e=>teclas[e.code]=false);
 let analogico={x:0,y:0};
 const base=document.getElementById('analogico'),bola=document.getElementById('bola');
@@ -157,6 +187,39 @@ function atirar(){
   heroi.animador.definirAcao('mirar');
 }
 document.getElementById('atirar').onclick=atirar;
+function entrarOuSair(){
+  if(veiculoAtual){
+    veiculoAtual.velocidade=0;
+    heroi.grupo.visible=true;
+    heroi.grupo.position.copy(veiculoAtual.obj.grupo.position)
+      .add(new THREE.Vector3(2.4,0,2.4));
+    veiculoAtual=null;atualizarStatus();return;
+  }
+  let maisPerto=null,menor=999;
+  for(const veiculo of veiculos){
+    const d=heroi.grupo.position.distanceTo(veiculo.obj.grupo.position);
+    if(d<menor){menor=d;maisPerto=veiculo;}
+  }
+  if(maisPerto&&menor<maisPerto.raio+1.6){
+    veiculoAtual=maisPerto;
+    heroi.grupo.visible=veiculoAtual.nome==='moto';
+  }
+}
+document.getElementById('entrar').onclick=entrarOuSair;
+const granadasVoando=[];
+function jogarGranada(){
+  if(granadas<=0||veiculoAtual)return;
+  granadas--;atualizarStatus();
+  const direcao=new THREE.Vector3();camera.getWorldDirection(direcao);
+  const granada=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),
+    new THREE.MeshStandardMaterial({color:0x2e4a2e,roughness:.6}));
+  granada.position.copy(heroi.grupo.position).add(new THREE.Vector3(0,1.6,0));
+  scene.add(granada);
+  granadasVoando.push({m:granada,
+    v:direcao.multiplyScalar(15).add(new THREE.Vector3(0,7,0)),tempo:0});
+  heroi.animador.definirAcao('acenar',.4);
+}
+document.getElementById('granada').onclick=jogarGranada;
 
 function redimensionar(){
   renderer.setSize(innerWidth,innerHeight);
@@ -175,7 +238,28 @@ function quadro(agora){
   const velocidadeBase=correndo?7.4:4.3;
   const comprimento=Math.hypot(frente,lado);
   let velocidade=0;
-  if(comprimento>.08){
+  if(veiculoAtual){
+    const v=veiculoAtual;
+    v.velocidade+=frente*v.aceleracao*dt;
+    v.velocidade*=Math.pow(.35,dt);
+    v.velocidade=Math.max(-v.maxima*.45,Math.min(v.maxima,v.velocidade));
+    if(Math.abs(v.velocidade)>.25)
+      v.angulo-=lado*dt*1.55*Math.sign(v.velocidade)*Math.min(1,Math.abs(v.velocidade)/6);
+    const direcaoVeiculo=new THREE.Vector3(-Math.sin(v.angulo),0,-Math.cos(v.angulo));
+    v.obj.grupo.rotation.y=v.angulo+Math.PI/2;
+    v.obj.grupo.position.addScaledVector(direcaoVeiculo,v.velocidade*dt);
+    v.obj.grupo.position.x=Math.max(-62,Math.min(62,v.obj.grupo.position.x));
+    v.obj.grupo.position.z=Math.max(-62,Math.min(62,v.obj.grupo.position.z));
+    if(v.obj.girarRodas)v.obj.girarRodas(v.velocidade*dt);
+    if(v.nome==='moto'){
+      v.obj.grupo.rotation.x=lado*.28*Math.min(1,Math.abs(v.velocidade)/10);
+      heroi.grupo.position.copy(v.obj.grupo.position).add(new THREE.Vector3(0,.72,0));
+      heroi.grupo.rotation.y=v.angulo+Math.PI;
+    }
+    velocidade=Math.abs(v.velocidade);
+    frente=0;lado=0;
+  }
+  if(!veiculoAtual&&comprimento>.08){
     frente/=Math.max(1,comprimento);lado/=Math.max(1,comprimento);
     const dirFrente=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const dirLado=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -204,10 +288,63 @@ function quadro(agora){
       z.p.animador.atualizar(dt,{velocidade:z.velocidade,noChao:true});
     }else{
       z.p.animador.atualizar(dt,{velocidade:0,acao:'acenar',noChao:true});
+      if(!veiculoAtual&&agora-ultimoDano>900){
+        ultimoDano=agora;vida-=8;atualizarStatus();
+        if(vida<=0){vida=100;moedas=Math.max(0,moedas-5);
+          heroi.grupo.position.set(0,0,0);atualizarStatus();}
+      }
+    }
+    if(veiculoAtual&&Math.abs(veiculoAtual.velocidade)>4.5&&
+       veiculoAtual.obj.grupo.position.distanceTo(z.p.grupo.position)<2.6){
+      z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;atualizarStatus();
     }
   }
   const placar=document.getElementById('placar');
   if(placar)placar.textContent='Zumbis: '+vivos;
+  for(const animal of animais){
+    animal.tempo-=dt;
+    const distanciaHeroi=animal.a.grupo.position.distanceTo(heroi.grupo.position);
+    if(animal.tempo<=0){animal.tempo=2+Math.random()*3;
+      animal.angulo=Math.random()*Math.PI*2;}
+    if(distanciaHeroi<4.5){
+      const fuga=animal.a.grupo.position.clone().sub(heroi.grupo.position);
+      animal.angulo=Math.atan2(fuga.x,fuga.z);
+    }
+    const andando=distanciaHeroi<16;
+    if(andando){
+      animal.a.grupo.position.x+=Math.sin(animal.angulo)*animal.velocidade*dt;
+      animal.a.grupo.position.z+=Math.cos(animal.angulo)*animal.velocidade*dt;
+      animal.a.grupo.rotation.y=animal.angulo+Math.PI/2;
+    }
+    animal.a.atualizar(dt,andando?animal.velocidade:0);
+  }
+  for(let i=itens.length-1;i>=0;i--){
+    itens[i].rotation.y+=dt*2.4;
+    itens[i].position.y=.75+Math.sin(agora*.004+i)*.14;
+    const referencia=veiculoAtual?veiculoAtual.obj.grupo.position:heroi.grupo.position;
+    if(itens[i].position.distanceTo(referencia)<1.7){
+      if(i%3===0)vida=Math.min(100,vida+25);
+      else if(i%3===1)moedas+=25;else granadas+=2;
+      scene.remove(itens[i]);itens.splice(i,1);atualizarStatus();
+    }
+  }
+  for(let i=granadasVoando.length-1;i>=0;i--){
+    const granada=granadasVoando[i];granada.tempo+=dt;
+    granada.v.y-=18*dt;
+    granada.m.position.addScaledVector(granada.v,dt);
+    if(granada.m.position.y<=.18||granada.tempo>2.2){
+      for(const z of zumbis){
+        if(z.vida>0&&granada.m.position.distanceTo(z.p.grupo.position)<4.6){
+          z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;
+        }
+      }
+      const explosao=new THREE.Mesh(new THREE.SphereGeometry(1.7,18,14),
+        new THREE.MeshBasicMaterial({color:0xffa53c,transparent:true,opacity:.75}));
+      explosao.position.copy(granada.m.position);scene.add(explosao);
+      setTimeout(()=>scene.remove(explosao),260);
+      scene.remove(granada.m);granadasVoando.splice(i,1);atualizarStatus();
+    }
+  }
   for(let i=tiros.length-1;i>=0;i--){
     const tiro=tiros[i];tiro.tempo+=dt;
     tiro.m.position.addScaledVector(tiro.v,dt);
@@ -223,7 +360,8 @@ function quadro(agora){
     if(acertou||tiro.tempo>1.6){scene.remove(tiro.m);tiros.splice(i,1);}
   }
   // câmera sobre o ombro, livre ao redor, olhando para o herói
-  const alvo=heroi.grupo.position.clone().add(new THREE.Vector3(0,1.75,0));
+  const foco=veiculoAtual?veiculoAtual.obj.grupo.position:heroi.grupo.position;
+  const alvo=foco.clone().add(new THREE.Vector3(0,veiculoAtual?2.3:1.75,0));
   camera.position.set(
     alvo.x+Math.sin(yaw)*Math.cos(pitch)*distancia,
     alvo.y+Math.sin(pitch)*distancia,
