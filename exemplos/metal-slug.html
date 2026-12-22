@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 galeria-webb</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 zoom-webb-galaxias</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -90,7 +90,7 @@
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
 <div id="navegacao"></div><div id="agua"></div><div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
-<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button><button id="piloto" aria-label="Piloto automático">🤖</button><button id="telescopio" aria-label="Olhar pelo James Webb">🔭</button></div>
+<div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button><button id="piloto" aria-label="Piloto automático">🤖</button><button id="telescopio" aria-label="Olhar pelo James Webb">🔭</button><button id="zoomMais" aria-label="Zoom mais">🔍➕</button><button id="zoomMenos" aria-label="Zoom menos">🔍➖</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
 <script>
@@ -1230,6 +1230,34 @@ imagensWebb.forEach(([arquivo,titulo],i)=>{
   jamesWebb.add(rotuloPainel);
 });
 
+
+// galáxias distantes nomeadas, visíveis no fundo do universo pelo Webb
+const galaxiasNomeadas=[
+ ['1 · Andrômeda (M31)',0],['2 · Triângulo (M33)',.7],
+ ['3 · Redemoinho (M51)',1.4],['4 · Sombrero (M104)',2.1],
+ ['5 · Centaurus A',2.8],['6 · Grande Nuvem de Magalhães',3.5],
+ ['7 · Pequena Nuvem de Magalhães',4.2],['8 · Galáxia do Girassol (M63)',4.9],
+ ['9 · Galáxia de Bode (M81)',5.6],['10 · Via Láctea (a nossa)',6.0]];
+const grupoGalaxiasNomeadas=new THREE.Group();
+for(const [nome,angulo] of galaxiasNomeadas){
+  const distancia=3400;
+  const posicao=new THREE.Vector3(
+    jamesWebb.position.x+Math.cos(angulo)*distancia,
+    jamesWebb.position.y+Math.sin(angulo*2)*700,
+    jamesWebb.position.z+Math.sin(angulo)*distancia);
+  const espiral=new THREE.Mesh(new THREE.TorusGeometry(190,42,10,48),
+    new THREE.MeshBasicMaterial({color:0xc8d8ff,transparent:true,opacity:.75,fog:false}));
+  espiral.position.copy(posicao);espiral.rotation.set(angulo,angulo*2,0);
+  grupoGalaxiasNomeadas.add(espiral);
+  const nucleo=new THREE.Mesh(new THREE.SphereGeometry(55,18,14),
+    new THREE.MeshBasicMaterial({color:0xffe8b8,fog:false}));
+  nucleo.position.copy(posicao);grupoGalaxiasNomeadas.add(nucleo);
+  const rotulo=rotuloCeleste(nome,520);
+  rotulo.position.copy(posicao).y+=300;grupoGalaxiasNomeadas.add(rotulo);
+}
+grupoGalaxiasNomeadas.visible=false;scene.add(grupoGalaxiasNomeadas);
+let zoomWebb=1;
+
 let olhandoPeloWebb=false,noObservadorWebb=false;
 // buraco negro Sagitário A* com disco de acreção
 const buracoNegro=new THREE.Group();buracoNegro.position.set(-2100,2100,-2400);
@@ -1337,6 +1365,17 @@ document.getElementById('telescopio').onclick=()=>{
   if(placarWebb)placarWebb.textContent=olhandoPeloWebb?
     '🔭 Olhando pelo James Webb: milhares de galáxias! Arraste para girar a vista':
     '🔭 Saiu do observador do James Webb';
+};
+document.getElementById('zoomMais').onclick=()=>{
+  zoomWebb=Math.min(120,zoomWebb*1.8);
+  const placarZoom=document.getElementById('placar');
+  if(placarZoom)placarZoom.textContent='🔍 Zoom do James Webb: '+zoomWebb.toFixed(0)+'x'+
+    (zoomWebb>40?' — dá para ver a Terra e as pessoas andando nela!':'');
+};
+document.getElementById('zoomMenos').onclick=()=>{
+  zoomWebb=Math.max(1,zoomWebb/1.8);
+  const placarZoom=document.getElementById('placar');
+  if(placarZoom)placarZoom.textContent='🔍 Zoom do James Webb: '+zoomWebb.toFixed(0)+'x';
 };
 document.getElementById('navegar').onclick=()=>{
   indiceNav=(indiceNav+1)%destinosNav.length;
@@ -2553,6 +2592,12 @@ function quadro(agora){
     '☄️ A cauda de fogo do cometa Halley te queimou!',
     f=>{heroi.grupo.scale.setScalar(1+f*.5);});
   galaxias.visible=olhandoPeloWebb;
+  grupoGalaxiasNomeadas.visible=olhandoPeloWebb;
+  const fovAlvo=olhandoPeloWebb?Math.max(2,58/zoomWebb):58;
+  if(Math.abs(camera.fov-fovAlvo)>.05){
+    camera.fov+=(fovAlvo-camera.fov)*Math.min(1,dt*6);
+    camera.updateProjectionMatrix();
+  }
   buracoNegro.rotation.y+=dt*.25;
   discoAcrecao.rotation.z+=dt*.8;discoInterno.rotation.z-=dt*1.4;
   supernova.scale.setScalar(1+Math.sin(performance.now()*.002)*.14);
