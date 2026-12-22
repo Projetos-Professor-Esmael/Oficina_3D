@@ -718,8 +718,8 @@ const meteoros=[];
 let proximaTempestade=performance.now()+45000;
 let tempestadeSolarAte=0;
 const anelHeroi=new THREE.Mesh(new THREE.TorusGeometry(.85,.09,10,32),
-  new THREE.MeshBasicMaterial({color:0xffd93c,transparent:true,opacity:.95,
-    depthTest:false},transparent:true,opacity:.35));
+  new THREE.MeshBasicMaterial({color:0xffd93c,transparent:true,opacity:.35,
+    depthTest:false}));
 anelHeroi.rotation.x=Math.PI/2;anelHeroi.renderOrder=15;scene.add(anelHeroi);
 // câmera não entra em prédio/árvore/objeto sólido: encurta o caminho
 // do alvo até a câmera no primeiro sólido que ela atravessaria
