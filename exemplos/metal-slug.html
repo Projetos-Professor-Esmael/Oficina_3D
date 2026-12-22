@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 32</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 33</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 32 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 33 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -108,7 +108,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 32 · 22/12/2026';
+const VERSAO_JOGO='Versão 33 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -160,6 +160,7 @@ const solidos=[]; // caixas sólidas {x,z,meiaLargura,meiaProfundidade,topo}
 function registrarSolido(x,z,largura,profundidade,topo){
   solidos.push({x,z,ml:largura/2,mp:profundidade/2,topo});
 }
+const prediosPresente=[];
 const coresPredio=[0xc9b8a3,0xa8bfd4,0xd4a8a8,0xb5c9a8,0xe0d3ae,0xd8c8e8];
 let numeroQuarteirao=0;
 for(let qx=0;qx<10;qx++)for(let qz=0;qz<10;qz++){
@@ -169,16 +170,16 @@ for(let qx=0;qx<10;qx++)for(let qz=0;qz<10;qz++){
   const h=5+((qx*37+qz*53)%17),w=7+((qx*13+qz*7)%4);
   const predio=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),
     new THREE.MeshStandardMaterial({color:coresPredio[(qx+qz)%6],roughness:.85}));
-  predio.position.set(cx,h/2,cz);predio.castShadow=predio.receiveShadow=true;scene.add(predio);
+  predio.position.set(cx,h/2,cz);predio.castShadow=predio.receiveShadow=true;scene.add(predio);prediosPresente.push(predio);
   registrarSolido(cx,cz,w,w,h+.4);
   const telhado=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.4,w+.4),
     new THREE.MeshStandardMaterial({color:0x5a4a42,roughness:.9}));
-  telhado.position.set(cx,h+.2,cz);scene.add(telhado);
+  telhado.position.set(cx,h+.2,cz);scene.add(telhado);prediosPresente.push(telhado);
   for(let j=0;j<6;j++){
     const janela=new THREE.Mesh(new THREE.PlaneGeometry(.85,1.1),
       new THREE.MeshBasicMaterial({color:0xfff2b0}));
     janela.position.set(cx-w/2+1.4+(j%3)*(w/3),2.2+Math.floor(j/3)*2.6,cz+w/2+.03);
-    scene.add(janela);
+    scene.add(janela);prediosPresente.push(janela);
   }
 }
 function arvore(x,z,escala,corCopa){
@@ -1543,6 +1544,7 @@ function pacoteNovo(dt,agora){
       if(d.tipo==='pterodáctilo')d.g.position.y=24+Math.sin(agora*.001+d.fase)*3;
       else d.g.position.y=Math.abs(Math.sin(agora*.004+d.fase))*.18;}
   }
+  for(const pr of prediosPresente)pr.visible=indiceEra===1;
   const noFuturo=indiceEra===2;
   grupoFuturo.visible=noFuturo;
   if(noFuturo)for(const n of navesFuturo){n.angulo+=dt*n.vel;
