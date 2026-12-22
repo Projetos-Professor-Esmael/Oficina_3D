@@ -81,7 +81,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 sem-anel-sem-enterrar</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 missoes-bases-aliens-clima</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -1350,6 +1350,101 @@ const rotuloHalley=rotuloCeleste('Cometa Halley',80);rotuloHalley.position.y=18;
 cometaHalley.add(rotuloHalley);scene.add(cometaHalley);
 let anguloHalley=1.1;
 
+
+// ===== pacote novo: missões, bases, alienígenas, dia/noite e chuva =====
+const explorados=new Set();let conquistas=0;
+const basesConstruidas=new Set();
+// nave mãe alienígena perto da estação
+const naveMae=new THREE.Group();
+const discoMae=new THREE.Mesh(new THREE.CylinderGeometry(26,34,7,28),
+  new THREE.MeshStandardMaterial({color:0x5a6a7a,metalness:.8,roughness:.3}));
+naveMae.add(discoMae);
+const cupulaMae=new THREE.Mesh(new THREE.SphereGeometry(11,20,14),
+  new THREE.MeshStandardMaterial({color:0x37d67a,transparent:true,opacity:.75}));
+cupulaMae.position.y=5;naveMae.add(cupulaMae);
+for(let i=0;i<10;i++){
+  const luz=new THREE.Mesh(new THREE.SphereGeometry(1.4,10,8),
+    new THREE.MeshBasicMaterial({color:0xff3b30,fog:false}));
+  const a=i/10*Math.PI*2;luz.position.set(Math.cos(a)*30,-2,Math.sin(a)*30);
+  naveMae.add(luz);
+}
+const rotuloMae=rotuloCeleste('🛸 Nave Mãe Alienígena',120);
+rotuloMae.position.y=20;naveMae.add(rotuloMae);scene.add(naveMae);
+let vidaNaveMae=300,anguloNaveMae=0;
+// chuva na cidade
+const chuvaGeo=new THREE.BufferGeometry();
+const chuvaPos=new Float32Array(900*3);
+for(let i=0;i<900;i++){
+  chuvaPos[i*3]=(Math.random()-.5)*90;
+  chuvaPos[i*3+1]=Math.random()*45;
+  chuvaPos[i*3+2]=(Math.random()-.5)*90;
+}
+chuvaGeo.setAttribute('position',new THREE.BufferAttribute(chuvaPos,3));
+const chuva=new THREE.Points(chuvaGeo,new THREE.PointsMaterial({
+  color:0x9fd4f2,size:.14,transparent:true,opacity:.75}));
+chuva.visible=false;scene.add(chuva);
+let cicloDia=0.32; // 0..1 dia/noite
+function pacoteNovo(dt,agora){
+  // nave mãe orbita perto da estação, girando
+  anguloNaveMae+=dt*.02;
+  naveMae.position.set(Math.cos(anguloNaveMae)*300,330,
+    Math.sin(anguloNaveMae)*300);
+  naveMae.rotation.y+=dt*.25;
+  rotuloMae.visible=heroi.grupo.position.y>90;
+  // missões: primeira visita a cada corpo rende moedas e conquista
+  if(corpoPousado&&!explorados.has(corpoPousado.nome)){
+    explorados.add(corpoPousado.nome);conquistas++;
+    const premio=50+conquistas*10;moedas+=premio;atualizarStatus();
+    const placar=document.getElementById('placar');
+    if(placar)placar.textContent='🏆 Missão cumprida: explorar '+
+      corpoPousado.nome+'! +'+premio+' moedas · Conquistas: '+conquistas;
+    // base automática na Lua e em Marte na primeira visita
+    if(['Lua','Marte'].includes(corpoPousado.nome)&&
+       !basesConstruidas.has(corpoPousado.nome)){
+      basesConstruidas.add(corpoPousado.nome);
+      const base=new THREE.Group();
+      const modulo=new THREE.Mesh(new THREE.CylinderGeometry(3,3,7,16),
+        new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.5}));
+      modulo.rotation.z=Math.PI/2;modulo.position.y=3;base.add(modulo);
+      const mastro=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,6,8),
+        new THREE.MeshStandardMaterial({color:0xcccccc}));
+      mastro.position.set(5,3,0);base.add(mastro);
+      const bandeira=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.6),
+        new THREE.MeshBasicMaterial({color:0x37d67a,side:THREE.DoubleSide}));
+      bandeira.position.set(6.4,5.1,0);base.add(bandeira);
+      const placaBase=rotuloCeleste('Base '+corpoPousado.nome+' · Esmael',42);
+      placaBase.position.y=10;base.add(placaBase);
+      base.position.copy(heroi.grupo.position);
+      const cimaBase=heroi.grupo.position.clone()
+        .sub(corpoPousado.grupo.position).normalize();
+      base.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),cimaBase);
+      scene.add(base);
+      if(placar)placar.textContent='🏠 Base construída na '+corpoPousado.nome+
+        ' com bandeira do Esmael! +'+premio+' moedas';
+    }
+  }
+  // dia/noite e chuva só na cidade (abaixo da atmosfera)
+  cicloDia=(cicloDia+dt/240)%1;
+  const naCidade=heroi.grupo.position.y<130;
+  const solAlto=Math.sin(cicloDia*Math.PI*2);
+  const chovendo=naCidade&&(Math.floor(agora/45000)%3===2);
+  chuva.visible=chovendo;
+  if(chovendo){
+    chuva.position.set(heroi.grupo.position.x,0,heroi.grupo.position.z);
+    const pos=chuvaGeo.attributes.position;
+    for(let i=0;i<900;i++){
+      let y=pos.getY(i)-dt*26;if(y<0)y=45;pos.setY(i,y);
+    }
+    pos.needsUpdate=true;
+  }
+  if(naCidade){
+    const noite=solAlto<-.15;
+    scene.background=new THREE.Color(chovendo?0x5a6a7a:
+      noite?0x0a1026:solAlto<.25?0xf2a65a:0x9fd4f2);
+    if(scene.fog)scene.fog.color.copy(scene.background);
+  }
+}
+
 // navegação espacial: 🧭 abre a lista de rotas
 const pontoGalaxiasProfundas=jamesWebb.position.clone()
   .add(new THREE.Vector3(0,1100,-1900));
@@ -1370,6 +1465,7 @@ const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.positi
      -Math.sin(anguloHalley)*980*.012*velocidadeTempo,
      Math.cos(anguloHalley*2)*320*.012*velocidadeTempo,
      Math.cos(anguloHalley)*980*.012*velocidadeTempo)},
+  {nome:'🛸 Nave Mãe Alienígena',pos:()=>naveMae.position},
   {nome:'🌌 Galáxias Profundas',pos:()=>pontoGalaxiasProfundas.clone()}];
 let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
 let corEraEspaco=0x02030d,velocidadeTempo=1; // buraco de minhoca: passado/presente/futuro
@@ -2583,6 +2679,7 @@ function quadro(agora){
 
   // ===== EFEITOS COLATERAIS DOS OBJETOS DO ESPAÇO =====
   anguloHalley+=dt*.012*velocidadeTempo;
+  pacoteNovo(dt,agora);
   cometaHalley.position.set(
     sol.position.x+Math.cos(anguloHalley)*980,
     760+Math.sin(anguloHalley*2)*160,
