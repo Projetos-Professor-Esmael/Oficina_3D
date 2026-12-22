@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 webb-observador</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 perigos-espaco</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -2422,6 +2422,82 @@ function quadro(agora){
     const vertical=deltaNav.y>18?' · subir ⬆':deltaNav.y<-18?' · descer ⬇':' · na altura ✓';
     painelNav.textContent='🧭 '+destino.nome+' '+seta+' '+distanciaNav+' m'+vertical;
   }
+
+  // ===== EFEITOS COLATERAIS DOS OBJETOS DO ESPAÇO =====
+  anguloHalley+=dt*.012;
+  cometaHalley.position.set(
+    sol.position.x+Math.cos(anguloHalley)*980,
+    760+Math.sin(anguloHalley*2)*160,
+    sol.position.z+Math.sin(anguloHalley)*980);
+  cometaHalley.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+    cometaHalley.position.clone().sub(sol.position).normalize());
+  if(!window.__perigoTempo)window.__perigoTempo={};
+  const tempoPerigo=window.__perigoTempo;
+  const posPerigo=veiculoAtual&&veiculoAtual.foguete?
+    veiculoAtual.obj.grupo.position:heroi.grupo.position;
+  function morrerNoEspaco(mensagem){
+    vida=100;atualizarStatus();
+    if(veiculoAtual){veiculoAtual.velocidadeVetor&&veiculoAtual.velocidadeVetor.set(0,0,0);
+      veiculoAtual=null;}
+    pilotoAutomatico=false;olhandoPeloWebb=false;
+    heroi.grupo.position.set(7.5,0,7.5);heroi.grupo.scale.setScalar(1);
+    heroi.grupo.rotation.set(0,0,0);velocidadeEspacial.set(0,0,0);vy=0;
+    corpoPousado=null;noChao=true;
+    const placarMorte=document.getElementById('placar');
+    if(placarMorte)placarMorte.textContent=mensagem+' Você renasceu na praça de San Andreas.';
+    for(const chave in tempoPerigo)tempoPerigo[chave]=0;
+  }
+  function perigo(chave,ativo,limite,aviso,morte,efeito){
+    if(!ativo){tempoPerigo[chave]=0;return false;}
+    tempoPerigo[chave]=(tempoPerigo[chave]||0)+dt;
+    const restante=Math.max(0,limite-tempoPerigo[chave]);
+    const placarPerigo=document.getElementById('placar');
+    if(placarPerigo)placarPerigo.textContent=aviso+' ('+restante.toFixed(0)+'s para sair!)';
+    if(efeito)efeito(tempoPerigo[chave]/limite);
+    if(tempoPerigo[chave]>=limite){morrerNoEspaco(morte);return true;}
+    return false;
+  }
+  const corpoPorNome=nome=>corposCelestes.find(c=>c.nome===nome);
+  const mercurio=corpoPorNome('Mercúrio'),jupiter=corpoPorNome('Júpiter'),
+    saturno=corpoPorNome('Saturno'),plutao=corpoPorNome('Plutão');
+  perigo('sol',posPerigo.distanceTo(sol.position)<210,3,
+    '☀️ PERIGO: calor do Sol derretendo a nave!',
+    '☀️ Você se aproximou do Sol e explodiu!',
+    f=>{heroi.grupo.scale.setScalar(1+f*.6);});
+  perigo('buracoNegro',posPerigo.distanceTo(buracoNegro.position)<260,4,
+    '🕳️ PERIGO: o buraco negro está te puxando e girando!',
+    '🕳️ Você rodou, rodou e se desintegrou no buraco negro!',
+    f=>{heroi.grupo.rotation.y+=dt*14*f;heroi.grupo.scale.setScalar(1-f*.7);});
+  perigo('supernova',posPerigo.distanceTo(supernova.position)<320,4,
+    '💥 PERIGO: a supernova vai explodir!',
+    '💥 Você se desintegrou junto da explosão da supernova!',
+    f=>{supernova.scale.setScalar(1+f*1.6);});
+  perigo('mercurio',!!(corpoPousado===mercurio||corpoPousadoFoguete===mercurio),25,
+    '🌡️ Mercúrio está aquecendo o traje...',
+    '🌡️ Mercúrio aqueceu tanto que você morreu derretido!',
+    f=>{heroi.grupo.scale.y=1-f*.45;});
+  perigo('jupiter',!!(corpoPousado===jupiter||corpoPousadoFoguete===jupiter),20,
+    '🌀 A poeira de Júpiter está te engolindo...',
+    '🌀 Júpiter te engoliu na poeira da tempestade!',
+    f=>{heroi.grupo.rotation.y+=dt*6*f;heroi.grupo.scale.setScalar(1-f*.5);});
+  perigo('saturno',!!(corpoPousado===saturno||corpoPousadoFoguete===saturno),18,
+    '🪨 Fragmentos dos anéis de Saturno apedrejando!',
+    '🪨 Você foi apedrejado pelos fragmentos dos anéis de Saturno!',
+    f=>{if(Math.random()<.3)efeitoImpacto(
+      heroi.grupo.position.clone().add(new THREE.Vector3(
+        (Math.random()-.5)*6,2+Math.random()*3,(Math.random()-.5)*6)),0xd8c49a);});
+  perigo('plutao',!!(corpoPousado===plutao||corpoPousadoFoguete===plutao),30,
+    '🥶 Plutão está congelando tudo...',
+    '🥶 Plutão congelou você por completo!',
+    f=>{heroi.grupo.scale.setScalar(1-f*.25);});
+  const deltaHalley=posPerigo.clone().sub(cometaHalley.position);
+  const eixoCauda=cometaHalley.position.clone().sub(sol.position).normalize();
+  const naCauda=deltaHalley.dot(eixoCauda)>6&&
+    deltaHalley.clone().addScaledVector(eixoCauda,-deltaHalley.dot(eixoCauda)).length()<16;
+  perigo('halley',naCauda,3,
+    '☄️ PERIGO: você está na cauda de fogo do Halley!',
+    '☄️ A cauda de fogo do cometa Halley te queimou!',
+    f=>{heroi.grupo.scale.setScalar(1+f*.5);});
   galaxias.visible=olhandoPeloWebb;
   buracoNegro.rotation.y+=dt*.25;
   discoAcrecao.rotation.z+=dt*.8;discoInterno.rotation.z-=dt*1.4;
