@@ -1041,7 +1041,8 @@ let jogoComecou=false;
 let anterior=performance.now();
 function quadro(agora){
   requestAnimationFrame(quadro);
-  const dt=Math.min(.05,(agora-anterior)/1000);anterior=agora;
+  const dtBruto=Math.min(.05,(agora-anterior)/1000);anterior=agora;
+  const dt=jogoComecou?dtBruto:0; // carregando ecossistema: mundo parado
   // movimento relativo à câmera: frente é para onde a câmera olha
   let frente=(teclas.KeyW||teclas.ArrowUp?1:0)-(teclas.KeyS||teclas.ArrowDown?1:0)-analogico.y;
   let lado=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+analogico.x;
@@ -1212,15 +1213,16 @@ function quadro(agora){
     }
     posF.x=Math.max(-2600,Math.min(2600,posF.x));
     posF.z=Math.max(-2600,Math.min(2600,posF.z));
-    if(!corpoPousadoFoguete&&noEspacoF)
-      v.obj.grupo.quaternion.slerp(new THREE.Quaternion(),Math.min(1,dt*.7));
-    else if(!corpoPousadoFoguete){
+    if(!corpoPousadoFoguete&&!noEspacoF){
       v.obj.grupo.rotation.z=-lado*.22;
       v.obj.grupo.rotation.x=frente*.16;
     }
-    chamaFoguete.visible=empuxo>0||segurandoTurbo;
+    const descendoFoguete=agachado&&noEspacoF&&!corpoPousadoFoguete;
+    chamaFoguete.visible=empuxo>0||segurandoTurbo||descendoFoguete;
+    chamaFoguete.position.y=descendoFoguete?27.5:-1.6;
+    chamaFoguete.rotation.x=descendoFoguete?0:Math.PI;
     propulsoresFoguete.forEach(c=>c.visible=
-      noEspacoF&&comprimento>.08&&!corpoPousadoFoguete);
+      noEspacoF&&(comprimento>.08||descendoFoguete)&&!corpoPousadoFoguete);
     if(empuxo||segurandoTurbo)
       chamaFoguete.scale.set(segurandoTurbo?2.2:1,
         (segurandoTurbo?3.2:1)+Math.sin(agora*.05)*.3,segurandoTurbo?2.2:1);
@@ -1452,6 +1454,11 @@ function quadro(agora){
   if(noChao&&combustivel<1000)combustivel=Math.min(1000,combustivel+dt*90);
   atualizarStatus.corpo=corpoAtual&&noChao?corpoAtual.nome:null;
   corpoPousado=noChao?corpoAtual:null;
+  if(noChao&&agachado&&heroi.grupo.position.y>130){
+    agachado=false;
+    const botaoDescida=document.getElementById('agachar');
+    if(botaoDescida)botaoDescida.classList.remove('ativo');
+  }
   let cimaDesejada=new THREE.Vector3(0,1,0);
   let corpoProximo=null,menorDistanciaCorpo=Infinity;
   for(const corpo of corposCelestes){
@@ -1488,7 +1495,9 @@ function quadro(agora){
   }
   chamas.forEach((chama,i)=>{
     chama.visible=voando;
-    chama.rotation.x=agachado&&heroi.grupo.position.y>130?Math.PI:0;
+    const chamaInvertida=agachado&&heroi.grupo.position.y>130;
+    chama.rotation.x=chamaInvertida?0:Math.PI;
+    chama.position.y=chamaInvertida?1.25:-1.25;
     if(voando)chama.scale.set(segurandoTurbo?2.4:1,
       (segurandoTurbo?4.2:1)+Math.sin(agora*.045+i*2)*.35,
       segurandoTurbo?2.4:1);
