@@ -81,7 +81,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 29</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 30</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -92,7 +92,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 29 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none">🌀 PRESENTE · ano 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:30px;font-weight:bold;text-align:center;padding:22px 30px;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 30 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -107,7 +107,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 29 · 22/12/2026';
+const VERSAO_JOGO='Versão 30 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -2780,7 +2780,7 @@ function quadro(agora){
     heroi.grupo.position.set(7.5,0,7.5);heroi.grupo.scale.setScalar(1);
     {const fMorte=veiculos.find(v=>v.foguete);if(fMorte)fMorte.obj.grupo.scale.setScalar(1);}
     heroi.grupo.rotation.set(0,0,0);velocidadeEspacial.set(0,0,0);vy=0;
-    corpoPousado=null;noChao=true;
+    corpoPousado=null;corpoPousadoFoguete=null;noChao=true;
     const placarMorte=document.getElementById('placar');
     if(placarMorte)placarMorte.textContent=mensagem+' Você renasceu na praça de San Andreas.';
     for(const chave in tempoPerigo)tempoPerigo[chave]=0;
@@ -2813,21 +2813,21 @@ function quadro(agora){
     '💥 PERIGO: a supernova vai explodir!',
     '💥 Você se desintegrou junto da explosão da supernova!',
     f=>{supernova.scale.setScalar(1+f*1.6);});
-  perigo('mercurio',!!(corpoPousado===mercurio||corpoPousadoFoguete===mercurio),25,
+  perigo('mercurio',!!((corpoPousado===mercurio||corpoPousadoFoguete===mercurio)&&posPerigo.distanceTo(mercurio.grupo.position)<mercurio.raio+90),25,
     '🌡️ Mercúrio está aquecendo o traje...',
     '🌡️ Mercúrio aqueceu tanto que você morreu derretido!',
     f=>{heroi.grupo.scale.y=1-f*.45;});
-  perigo('jupiter',!!(corpoPousado===jupiter||corpoPousadoFoguete===jupiter),20,
+  perigo('jupiter',!!((corpoPousado===jupiter||corpoPousadoFoguete===jupiter)&&posPerigo.distanceTo(jupiter.grupo.position)<jupiter.raio+90),20,
     '🌀 A poeira de Júpiter está te engolindo...',
     '🌀 Júpiter te engoliu na poeira da tempestade!',
     f=>{heroi.grupo.rotation.y+=dt*6*f;heroi.grupo.scale.setScalar(1-f*.5);});
-  perigo('saturno',!!(corpoPousado===saturno||corpoPousadoFoguete===saturno),18,
+  perigo('saturno',!!((corpoPousado===saturno||corpoPousadoFoguete===saturno)&&posPerigo.distanceTo(saturno.grupo.position)<saturno.raio+90),18,
     '🪨 Fragmentos dos anéis de Saturno apedrejando!',
     '🪨 Você foi apedrejado pelos fragmentos dos anéis de Saturno!',
     f=>{if(Math.random()<.3)efeitoImpacto(
       heroi.grupo.position.clone().add(new THREE.Vector3(
         (Math.random()-.5)*6,2+Math.random()*3,(Math.random()-.5)*6)),0xd8c49a);});
-  perigo('plutao',!!(corpoPousado===plutao||corpoPousadoFoguete===plutao),30,
+  perigo('plutao',!!((corpoPousado===plutao||corpoPousadoFoguete===plutao)&&posPerigo.distanceTo(plutao.grupo.position)<plutao.raio+90),30,
     '🥶 Plutão está congelando tudo...',
     '🥶 Plutão congelou você por completo!',
     f=>{heroi.grupo.scale.setScalar(1-f*.25);});
@@ -2853,6 +2853,11 @@ function quadro(agora){
       (era.nome==='PASSADO'?' · as órbitas ficaram lentas':
        era.nome==='FUTURO'?' · as órbitas aceleraram':' · tudo normal de novo');
     efeitoImpacto(posPerigo.clone(),0x9d6bff);
+    const selo=document.getElementById('eraAtual');
+    if(selo)selo.textContent='🌀 '+era.nome+' · '+era.ano.split(' — ')[0];
+    const faixa=document.getElementById('faixaEra'),ft=document.getElementById('faixaEraTexto');
+    if(faixa&&ft){ft.innerHTML='🌀 Buraco de minhoca!<br>Você está no '+era.nome+'<br>'+era.ano;
+      faixa.style.display='flex';setTimeout(()=>faixa.style.display='none',7000);}
   }
   perigo('halley',naCauda,3,
     '☄️ PERIGO: você está na cauda de fogo do Halley!',
