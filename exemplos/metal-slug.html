@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 andar+cabos+rolante</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 andar-no-planeta</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -1152,6 +1152,12 @@ addEventListener('orientationchange',()=>{
   if(innerWidth>innerHeight)definirHud(true);
 });
 
+addEventListener('pointerup',()=>{
+  segurandoPulo=false;segurandoTiro=false;segurandoTurbo=false;
+});
+addEventListener('pointercancel',()=>{
+  segurandoPulo=false;segurandoTiro=false;segurandoTurbo=false;
+});
 let jogoComecou=false;
 (function carregarEcossistema(){
   const etapas=['Preparando San Andreas...','Acendendo o Sol...',
@@ -1572,14 +1578,6 @@ function quadro(agora){
     voando=false;mochilaCostas.visible=temMochila;
     propulsoresLaterais.forEach(c=>c.visible=false);
     if(movimentoP.lengthSq()>.001){
-      const direcaoAndar=movimentoP.clone().normalize();
-      // esfera rolante: o planeta gira sob os pés conforme anda,
-      // como uma bola rolando — dá para contornar e voltar ao foguete
-      const eixoRolamento=new THREE.Vector3()
-        .crossVectors(normalAtual,direcaoAndar).normalize();
-      corpoPousado.grupo.quaternion.premultiply(new THREE.Quaternion()
-        .setFromAxisAngle(eixoRolamento,
-          -(velocidade*dt)/corpoPousado.raio));
       heroi.grupo.position.addScaledVector(movimentoP.normalize(),velocidade*dt);
       heroi.grupo.position.copy(centroP).add(heroi.grupo.position.clone()
         .sub(centroP).normalize().multiplyScalar(corpoPousado.raio));
@@ -1697,10 +1695,9 @@ function quadro(agora){
     for(const corpo of corposCelestes){
       const deltaP=heroi.grupo.position.clone().sub(corpo.grupo.position);
       const distanciaP=deltaP.length();
-      if(distanciaP<=corpo.raio+1.25&&distanciaP>.01){
+      if(distanciaP<=corpo.raio+2.2&&distanciaP>.01){
         const normalLocal=deltaP.normalize();
-        if(velocidadeEspacial.dot(normalLocal)<=9&&
-           !(segurandoPulo||teclas.Space||segurandoTurbo)){
+        if(!segurandoTurbo){
           heroi.grupo.position.copy(corpo.grupo.position)
             .addScaledVector(normalLocal,corpo.raio);
           velocidadeEspacial.set(0,0,0);vy=0;
