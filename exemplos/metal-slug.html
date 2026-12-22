@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 perigos-espaco</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 camera360-minhoca-tempo</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -2357,7 +2357,9 @@ function quadro(agora){
     // continua 360°); voando alto, volta a poder olhar de baixo
     const pitchMinimo=-Math.asin(Math.min(1,Math.max(0,
       (alvo.y-soloAtual-1)/distanciaCamera)));
-    const pitchCamera=veiculoAtual?(cameraVeiculo===1?.46:.3):
+    const pitchCamera=veiculoAtual?
+      (heroi.grupo.position.y>130||veiculoAtual.foguete?pitch:
+        (cameraVeiculo===1?.46:.3)):
       corpoPousado?Math.max(.2,Math.min(.72,pitch)):
       (noEspaco?pitch:Math.max(pitch,pitchMinimo));
     const destinoCamera=new THREE.Vector3(
@@ -2494,6 +2496,25 @@ function quadro(agora){
   const eixoCauda=cometaHalley.position.clone().sub(sol.position).normalize();
   const naCauda=deltaHalley.dot(eixoCauda)>6&&
     deltaHalley.clone().addScaledVector(eixoCauda,-deltaHalley.dot(eixoCauda)).length()<16;
+  // buraco de minhoca: atravessar dobra o tempo
+  if(!window.__minhocaCooldown)window.__minhocaCooldown=0;
+  window.__minhocaCooldown-=dt;
+  if(posPerigo.distanceTo(buracoMinhoca.position)<62&&window.__minhocaCooldown<=0){
+    window.__minhocaCooldown=12;
+    const eras=[
+      {nome:'PASSADO',ano:'ano 65 milhões a.C. — era dos dinossauros',cor:0x1a2a12,vel:.4},
+      {nome:'PRESENTE',ano:'ano 2026 — tempo atual',cor:0x050914,vel:1},
+      {nome:'FUTURO',ano:'ano 3026 — mil anos à frente',cor:0x140a2a,vel:2.6}];
+    const era=eras[Math.floor(Math.random()*3)];
+    scene.background=new THREE.Color(era.cor);
+    window.__velocidadeTempo=era.vel;
+    const placarEra=document.getElementById('placar');
+    if(placarEra)placarEra.textContent=
+      '🌀 O buraco de minhoca dobrou o tempo para o '+era.nome+': '+era.ano+
+      (era.nome==='PASSADO'?' · as órbitas ficaram lentas':
+       era.nome==='FUTURO'?' · as órbitas aceleraram':' · tudo normal de novo');
+    efeitoImpacto(posPerigo.clone(),0x9d6bff);
+  }
   perigo('halley',naCauda,3,
     '☄️ PERIGO: você está na cauda de fogo do Halley!',
     '☄️ A cauda de fogo do cometa Halley te queimou!',
