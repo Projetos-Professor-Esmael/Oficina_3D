@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 andar+cabos+rolante</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -691,9 +691,9 @@ let corpoPousado=null,corpoPousadoFoguete=null;
 // cabos de fixação: prendem o foguete pousado ao chão do planeta
 const cabosFixacao=[];
 for(let i=0;i<4;i++){
-  const cabo=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,8),
+  const cabo=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1,10),
     new THREE.MeshBasicMaterial({color:0xffd93c}));
-  const travaCabo=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),
+  const travaCabo=new THREE.Mesh(new THREE.SphereGeometry(.48,14,12),
     new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.4}));
   travaCabo.visible=false;scene.add(travaCabo);cabo.userData.trava=travaCabo;
   cabo.visible=false;cabo.frustumCulled=false;scene.add(cabo);
@@ -1727,6 +1727,9 @@ function quadro(agora){
   if(noChao&&combustivel<1000)combustivel=Math.min(1000,combustivel+dt*90);
   atualizarStatus.corpo=corpoAtual&&noChao?
     corpoAtual.nome+' · gravidade '+(corpoAtual.gravidade/16).toFixed(2)+'g':null;
+  if(atualizarStatus.corpo!==atualizarStatus.ultimoCorpo){
+    atualizarStatus.ultimoCorpo=atualizarStatus.corpo;atualizarStatus();
+  }
   roupaAstronauta.visible=heroi.grupo.position.y>90;
   {
     const veiculoFoguete=veiculos.find(v=>v.foguete);
@@ -2009,7 +2012,7 @@ function quadro(agora){
     posHeroi.y+=(profundidade-posHeroi.y)*Math.min(1,dt*2.2);
     heroi.grupo.rotation.x=agachado?.55:.18;
   }else if(!veiculoAtual){
-    heroi.grupo.rotation.x=0;
+    if(posHeroi.y<130)heroi.grupo.rotation.x=0;
     const solo=alturaTerreno(posHeroi.x,posHeroi.z);
     if(noChao&&posHeroi.y<solo)posHeroi.y=solo;
   }
