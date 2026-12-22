@@ -51,7 +51,8 @@
 
  #zoomMais,#zoomMenos{display:none!important}
  body.observador #hud,body.observador #analogico,body.observador #navegacao,
- body.observador #listaRotas,body.observador #agua,
+ body.observador #listaRotas,body.observador #agua,body.observador #eraAtual,
+ body.observador #faixaEra,body.observador #mira,
  body.observador .barraVida{display:none!important}
  body.observador #botoes button{display:none!important}
  body.observador #botoes #telescopio,body.observador #botoes #zoomMais,
@@ -81,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 30</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 31</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -92,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none">🌀 PRESENTE · ano 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:30px;font-weight:bold;text-align:center;padding:22px 30px;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 30 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 31 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -107,7 +108,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 30 · 22/12/2026';
+const VERSAO_JOGO='Versão 31 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1395,7 +1396,94 @@ const chuva=new THREE.Points(chuvaGeo,new THREE.PointsMaterial({
   color:0x9fd4f2,size:.14,transparent:true,opacity:.75}));
 chuva.visible=false;scene.add(chuva);
 let cicloDia=0.32; // 0..1 dia/noite
+
+// ===== TERRA DO PASSADO: mata e dinossauros (65 milhões a.C.) =====
+const grupoPassado=new THREE.Group();grupoPassado.visible=false;scene.add(grupoPassado);
+const dinos=[];
+function matDino(cor){return new THREE.MeshStandardMaterial({color:cor,roughness:.85});}
+function parteDino(geo,cor,x,y,z,rx,ry,rz){const m=new THREE.Mesh(geo,matDino(cor));
+  m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=true;return m;}
+function dinossauro(tipo,x,z,escala,cor){
+  const g=new THREE.Group();
+  if(tipo==='trex'){
+    g.add(parteDino(new THREE.SphereGeometry(1.5,18,14),cor,0,2.6,0,0,0,-.35));
+    g.add(parteDino(new THREE.SphereGeometry(.95,16,12),cor,2.1,3.9,0));
+    g.add(parteDino(new THREE.BoxGeometry(1.5,.55,.8),cor,3,3.6,0));
+    for(const s of[-1,1]){g.add(parteDino(new THREE.CylinderGeometry(.42,.3,2.6,10),cor,-.4,1.3,s*.75,0,0,.25));
+      g.add(parteDino(new THREE.CylinderGeometry(.14,.1,1,8),cor,1.7,2.5,s*.8,0,0,.7));}
+    g.add(parteDino(new THREE.ConeGeometry(.65,4.4,10),cor,-2.7,2.2,0,0,0,1.85));
+  }else if(tipo==='pescoço'){
+    g.add(parteDino(new THREE.SphereGeometry(1.9,18,14),cor,0,3.1,0));
+    g.add(parteDino(new THREE.CylinderGeometry(.42,.62,4.6,10),cor,2.3,5.2,0,0,0,-.55));
+    g.add(parteDino(new THREE.SphereGeometry(.55,14,10),cor,3.6,7.2,0));
+    for(const sx of[-1.2,1.2])for(const sz of[-.95,.95])
+      g.add(parteDino(new THREE.CylinderGeometry(.5,.42,3,10),cor,sx,1.5,sz));
+    g.add(parteDino(new THREE.ConeGeometry(.6,5,10),cor,-3.4,2.7,0,0,0,1.7));
+  }else if(tipo==='triceratops'){
+    g.add(parteDino(new THREE.SphereGeometry(1.6,18,14),cor,0,2,0));
+    g.add(parteDino(new THREE.CylinderGeometry(1.15,1.15,.28,18),0xd8c9a3,1.9,2.5,0,0,0,1.35));
+    g.add(parteDino(new THREE.SphereGeometry(.75,14,10),cor,2.5,2.1,0));
+    g.add(parteDino(new THREE.ConeGeometry(.18,1.1,8),0xf2ead2,3.3,2.5,0,0,0,-1.35));
+    for(const sx of[-1,1])for(const sz of[-.85,.85])
+      g.add(parteDino(new THREE.CylinderGeometry(.42,.36,2,10),cor,sx,1,sz));
+    g.add(parteDino(new THREE.ConeGeometry(.45,2.6,10),cor,-2.2,1.7,0,0,0,1.8));
+  }else if(tipo==='estegossauro'){
+    g.add(parteDino(new THREE.SphereGeometry(1.6,18,14),cor,0,2.1,0));
+    for(let i=0;i<5;i++)g.add(parteDino(new THREE.ConeGeometry(.55,1.15,4),0xc96f3b,-1.4+i*.7,3.7-Math.abs(i-2)*.25,0));
+    g.add(parteDino(new THREE.SphereGeometry(.55,14,10),cor,2.2,1.5,0));
+    for(const sx of[-1,1])for(const sz of[-.85,.85])
+      g.add(parteDino(new THREE.CylinderGeometry(.42,.36,2,10),cor,sx,1,sz));
+    g.add(parteDino(new THREE.ConeGeometry(.4,3,10),cor,-2.6,2,0,0,0,1.65));
+  }else{ // pterodáctilo
+    g.add(parteDino(new THREE.SphereGeometry(.55,14,10),cor,0,0,0));
+    g.add(parteDino(new THREE.ConeGeometry(.22,1.5,8),0xe0a458,1,0,0,0,0,-1.5));
+    for(const s of[-1,1])g.add(parteDino(new THREE.BoxGeometry(1.1,.08,3.4),cor,-.2,.15,s*1.9,s*.18,0,0));
+  }
+  g.position.set(x,tipo==='pterodáctilo'?26:0,z);g.scale.setScalar(escala);
+  grupoPassado.add(g);
+  dinos.push({g,tipo,angulo:Math.random()*6.28,raio:Math.hypot(x,z)||20,
+    vel:(tipo==='pterodáctilo'?.14:.035)*(Math.random()<.5?-1:1),fase:Math.random()*6.28});
+  return g;
+}
+dinossauro('trex',26,14,1.5,0x8a6b4a);
+dinossauro('pescoço',-34,-20,1.7,0x9a7b55);
+dinossauro('pescoço',44,-34,1.3,0x7d8a5a);
+dinossauro('triceratops',-22,30,1.25,0x8f8578);
+dinossauro('estegossauro',18,-40,1.2,0x6f7d4f);
+dinossauro('trex',-48,6,1.1,0x7a5c40);
+dinossauro('pterodáctilo',30,30,1.4,0xa87b52);
+dinossauro('pterodáctilo',-30,-30,1.1,0x96714e);
+// mata fechada: samambaias, palmeiras e araucárias por toda a cidade
+for(let i=0;i<130;i++){
+  const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;
+  if(Math.hypot(x-7.5,z-7.5)<9)continue;
+  const arvore=new THREE.Group();
+  arvore.add(parteDino(new THREE.CylinderGeometry(.32,.48,5.5,8),0x6b4a2f,0,2.7,0));
+  arvore.add(parteDino(new THREE.ConeGeometry(2.6,4.6,9),i%3?0x2e7d32:0x43a047,0,7.2,0));
+  arvore.add(parteDino(new THREE.ConeGeometry(1.8,3.4,9),0x388e3c,0,9.4,0));
+  arvore.position.set(x,0,z);arvore.scale.setScalar(.8+Math.random()*1.1);
+  grupoPassado.add(arvore);
+}
+// vulcão soltando fumaça ao fundo
+const vulcao=new THREE.Group();
+vulcao.add(parteDino(new THREE.ConeGeometry(26,30,18),0x5d4a3a,0,15,0));
+vulcao.add(parteDino(new THREE.CylinderGeometry(5,7,3,14),0xff5722,0,30.5,0));
+vulcao.position.set(-105,0,-95);grupoPassado.add(vulcao);
+
 function pacoteNovo(dt,agora){
+  // passado: só mata e dinossauros na Terra (sem zumbis nem moradores)
+  const noPassado=indiceEra===0;
+  grupoPassado.visible=noPassado;
+  if(noPassado){
+    for(const d of dinos){d.angulo+=dt*d.vel;
+      d.g.position.x=Math.cos(d.angulo)*d.raio;
+      d.g.position.z=Math.sin(d.angulo)*d.raio;
+      d.g.rotation.y=-d.angulo+(d.vel>0?0:Math.PI);
+      if(d.tipo==='pterodáctilo')d.g.position.y=24+Math.sin(agora*.001+d.fase)*3;
+      else d.g.position.y=Math.abs(Math.sin(agora*.004+d.fase))*.18;}
+  }
+  for(const z of zumbis)z.p.grupo.visible=!noPassado;
+  for(const n of npcs)n.p.grupo.visible=!noPassado;
   // nave mãe orbita perto da estação, girando
   anguloNaveMae+=dt*.02*velocidadeTempo;
   naveMae.position.set(Math.cos(anguloNaveMae)*300,330,
@@ -1719,10 +1807,10 @@ function quadro(agora){
     corpo.grupo.quaternion.premultiply(giroPlaneta);
     for(const basePlaneta of basesNoPlaneta){
       if(basePlaneta.corpo!==corpo)continue;
-      const deslocBase=basePlaneta.grupo.position.clone()
-        .sub(corpo.posicaoAnterior).applyQuaternion(giroPlaneta);
-      basePlaneta.grupo.position.copy(corpo.grupo.position).add(deslocBase);
-      basePlaneta.grupo.quaternion.premultiply(giroPlaneta);
+      // só acompanha a órbita, igual ao herói/foguete/mochila pousados:
+      // girar com o planeta faria a base andar para longe de quem pousou
+      basePlaneta.grupo.position.add(corpo.grupo.position.clone()
+        .sub(corpo.posicaoAnterior));
     }
     if(corpoPousado===corpo&&!veiculoAtual)
       heroi.grupo.position.add(corpo.grupo.position.clone()
@@ -2836,10 +2924,11 @@ function quadro(agora){
   const naCauda=deltaHalley.dot(eixoCauda)>6&&
     deltaHalley.clone().addScaledVector(eixoCauda,-deltaHalley.dot(eixoCauda)).length()<16;
   // buraco de minhoca: atravessar dobra o tempo
-  if(!window.__minhocaCooldown)window.__minhocaCooldown=0;
-  window.__minhocaCooldown-=dt;
-  if(posPerigo.distanceTo(buracoMinhoca.position)<62&&window.__minhocaCooldown<=0){
-    window.__minhocaCooldown=12;
+  if(window.__minhocaArmada===undefined)window.__minhocaArmada=true;
+  const distanciaMinhoca=posPerigo.distanceTo(buracoMinhoca.position);
+  if(distanciaMinhoca>115)window.__minhocaArmada=true;
+  if(distanciaMinhoca<62&&window.__minhocaArmada){
+    window.__minhocaArmada=false;
     const eras=[
       {nome:'PASSADO',ano:'ano 65 milhões a.C. — era dos dinossauros',cor:0x1a2a12,vel:.4},
       {nome:'PRESENTE',ano:'ano 2026 — tempo atual',cor:0x050914,vel:1},
@@ -2854,7 +2943,7 @@ function quadro(agora){
        era.nome==='FUTURO'?' · as órbitas aceleraram':' · tudo normal de novo');
     efeitoImpacto(posPerigo.clone(),0x9d6bff);
     const selo=document.getElementById('eraAtual');
-    if(selo)selo.textContent='🌀 '+era.nome+' · '+era.ano.split(' — ')[0];
+    if(selo)selo.textContent='🌀 '+era.nome+' · '+(era.nome==='PASSADO'?'65 milhões a.C.':era.nome==='FUTURO'?'3026':'2026');
     const faixa=document.getElementById('faixaEra'),ft=document.getElementById('faixaEraTexto');
     if(faixa&&ft){ft.innerHTML='🌀 Buraco de minhoca!<br>Você está no '+era.nome+'<br>'+era.ano;
       faixa.style.display='flex';setTimeout(()=>faixa.style.display='none',7000);}
@@ -2863,6 +2952,9 @@ function quadro(agora){
     '☄️ PERIGO: você está na cauda de fogo do Halley!',
     '☄️ A cauda de fogo do cometa Halley te queimou!',
     f=>{heroi.grupo.scale.setScalar(1+f*.5);});
+  const seloEra=document.getElementById('eraAtual');
+  if(seloEra)seloEra.style.display=
+    (posPerigo.y>90||indiceEra!==1)?'block':'none';
   const nasGalaxiasProfundas=
     posPerigo.distanceTo(pontoGalaxiasProfundas)<1400;
   galaxias.visible=olhandoPeloWebb||nasGalaxiasProfundas;
