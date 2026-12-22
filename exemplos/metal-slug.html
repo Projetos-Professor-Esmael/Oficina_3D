@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 rota-halley</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 lista-rotas</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -88,7 +88,8 @@
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
-<div id="navegacao"></div><div id="agua"></div><div id="mira">＋</div>
+<div id="navegacao"></div><div id="listaRotas" style="display:none;position:fixed;inset:8% 6%;z-index:40;background:rgba(6,14,30,.94);border:2px solid #f2b83c;border-radius:18px;padding:14px;overflow-y:auto;color:#fff;font-family:Arial">
+<h2 style="margin:4px 0 10px">🧭 Escolha a rota</h2><div id="rotasItens"></div></div><div id="agua"></div><div id="mira">＋</div>
 <div id="analogico"><div id="bola"></div></div>
 <div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button><button id="piloto" aria-label="Piloto automático">🤖</button><button id="telescopio" aria-label="Olhar pelo James Webb">🔭</button><button id="zoomMais" aria-label="Zoom mais">🔍➕</button><button id="zoomMenos" aria-label="Zoom menos">🔍➖</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1405,8 +1406,24 @@ document.getElementById('zoomMenos').onclick=()=>{
   if(placarZoom)placarZoom.textContent='🔍 Zoom do James Webb: '+zoomWebb.toFixed(0)+'x';
 };
 document.getElementById('navegar').onclick=()=>{
-  indiceNav=(indiceNav+1)%destinosNav.length;
-  if(pilotoAutomatico)definirPiloto(true); // retarget avisa e revalida (ex.: Sol)
+  const painel=document.getElementById('listaRotas');
+  const itens=document.getElementById('rotasItens');
+  if(painel.style.display!=='none'){painel.style.display='none';return;}
+  itens.innerHTML='';
+  destinosNav.forEach((destino,i)=>{
+    const botao=document.createElement('button');
+    const distancia=Math.round(destino.pos().distanceTo(heroi.grupo.position));
+    botao.textContent=(i===indiceNav?'✅ ':'')+destino.nome+' · '+distancia+' m';
+    botao.style.cssText='display:block;width:100%;margin:6px 0;padding:13px;border-radius:12px;border:1px solid #3a7bd5;background:'+(i===indiceNav?'rgba(55,214,122,.85)':'rgba(20,40,80,.9)')+';color:#fff;font-size:17px;text-align:left';
+    botao.onclick=()=>{
+      indiceNav=i;painel.style.display='none';
+      const placarRota=document.getElementById('placar');
+      if(placarRota)placarRota.textContent='🧭 Rota escolhida: '+destino.nome+' — aperte 🤖 para o piloto automático levar';
+      if(pilotoAutomatico)definirPiloto(true);
+    };
+    itens.appendChild(botao);
+  });
+  painel.style.display='block';
 };
 document.querySelectorAll('#botoes button,#recolher').forEach(botao=>{
   // Um toque gera pointerdown e depois click: a ação roda uma vez só,
