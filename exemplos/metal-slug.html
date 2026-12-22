@@ -1398,14 +1398,16 @@ function quadro(agora){
     for(const corpo of corposCelestes){
       const deltaF=posF.clone().sub(corpo.grupo.position);
       const distanciaF=deltaF.length();
-      if(distanciaF<=corpo.raio+1.15&&distanciaF>.01){
+      if(distanciaF<=corpo.raio+3.6&&distanciaF>.01){
         const normalF=deltaF.normalize();
-        if(v.velocidadeVetor.dot(normalF)<=.6){
+        if(v.velocidadeVetor.dot(normalF)<=7&&!empuxo){
           posF.copy(corpo.grupo.position).addScaledVector(normalF,corpo.raio+1.1);
           const inward=v.velocidadeVetor.dot(normalF);
           if(inward<0)v.velocidadeVetor.addScaledVector(normalF,-inward);
           if(!empuxo)v.velocidadeVetor.multiplyScalar(Math.pow(.15,dt));
           corpoPousadoFoguete=corpo;
+          v.velocidadeVetor.set(0,0,0);
+          pernasPouso.forEach(perna=>perna.visible=true);
           v.obj.grupo.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),normalF);
         }
       }else if(corpoPousadoFoguete===corpo&&distanciaF>corpo.raio+4){
@@ -1636,9 +1638,9 @@ function quadro(agora){
     for(const corpo of corposCelestes){
       const deltaP=heroi.grupo.position.clone().sub(corpo.grupo.position);
       const distanciaP=deltaP.length();
-      if(distanciaP<=corpo.raio+.38&&distanciaP>.01){
+      if(distanciaP<=corpo.raio+1.25&&distanciaP>.01){
         const normalLocal=deltaP.normalize();
-        if(velocidadeEspacial.dot(normalLocal)<=2.2&&
+        if(velocidadeEspacial.dot(normalLocal)<=9&&
            !(segurandoPulo||teclas.Space||segurandoTurbo)){
           heroi.grupo.position.copy(corpo.grupo.position)
             .addScaledVector(normalLocal,corpo.raio);
