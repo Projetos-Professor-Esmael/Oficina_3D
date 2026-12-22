@@ -273,7 +273,9 @@ function montarMochilaJato(){
 const mochilaParque=montarMochilaJato();
 mochilaParque.position.set(7.5,2.1,3.2);scene.add(mochilaParque);
 const anelMochila=new THREE.Mesh(new THREE.TorusGeometry(.95,.06,10,36),
-  new THREE.MeshBasicMaterial({color:0xffd93c}));
+  new THREE.MeshBasicMaterial({color:0xffd93c,transparent:true,opacity:.95,
+    depthTest:false}));
+anelMochila.renderOrder=15;
 anelMochila.position.copy(mochilaParque.position);anelMochila.rotation.x=Math.PI/2;
 scene.add(anelMochila);
 const mochilaCostas=montarMochilaJato();
@@ -287,6 +289,7 @@ for(const lado of[-1,1]){
   mochilaCostas.add(chama);chamas.push(chama);
 }
 let temMochila=false,combustivel=1000,voando=false,mochilaLargada=false;
+let corpoMochilaLargada=null; // planeta onde a mochila foi largada (acompanha a órbita)
 const velocidadeEspacial=new THREE.Vector3();
 function gravidadeDeCorpo(posicao){
   let maisPerto=null,menor=Infinity;
@@ -915,19 +918,32 @@ function entrarOuSair(){
     const d=heroi.grupo.position.distanceTo(veiculo.obj.grupo.position);
     if(d<menor){menor=d;maisPerto=veiculo;}
   }
+  // 🚪 também larga e pega a mochila a jato onde parou.
+  // Vale o que estiver mais perto: largada perto do foguete/carro,
+  // ela continua pegável em vez de a porta sempre entrar no veículo.
+  const distanciaMochila=mochilaLargada?
+    heroi.grupo.position.distanceTo(mochilaParque.position):Infinity;
+  if(distanciaMochila<3.2&&distanciaMochila<=menor){
+    temMochila=true;mochilaLargada=false;corpoMochilaLargada=null;
+    mochilaParque.visible=false;anelMochila.visible=false;
+    mochilaCostas.visible=true;atualizarStatus();return;
+  }
   if(maisPerto&&menor<maisPerto.raio+1.6){
     veiculoAtual=maisPerto;
     heroi.grupo.visible=veiculoAtual.nome==='moto'||!!veiculoAtual.montado;
     return;
   }
-  // 🚪 também larga e pega a mochila a jato onde parou
-  if(mochilaLargada&&heroi.grupo.position.distanceTo(mochilaParque.position)<3.2){
-    temMochila=true;mochilaLargada=false;
+  if(distanciaMochila<3.2){
+    temMochila=true;mochilaLargada=false;corpoMochilaLargada=null;
     mochilaParque.visible=false;anelMochila.visible=false;
     mochilaCostas.visible=true;atualizarStatus();return;
   }
   if(temMochila&&noChao){
     temMochila=false;mochilaLargada=true;voando=false;
+    corpoMochilaLargada=corpoPousado||
+      corposCelestes.find(c=>heroi.grupo.position.distanceTo(
+        c.grupo.position)<c.raio+3)||null;
+    velocidadeEspacial.set(0,0,0);
     mochilaCostas.visible=false;
     mochilaParque.position.copy(heroi.grupo.position)
       .addScaledVector(vetorCima,1.1);
@@ -935,6 +951,9 @@ function entrarOuSair(){
     mochilaParque.visible=true;
     anelMochila.position.copy(mochilaParque.position)
       .addScaledVector(vetorCima,-.75);
+    // anel deitado no chão local, também de lado ou debaixo do planeta
+    anelMochila.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0,0,1),vetorCima.clone().normalize());
     anelMochila.visible=true;atualizarStatus();
   }
 }
@@ -1153,6 +1172,13 @@ function quadro(agora){
     if(corpoPousadoFoguete===corpo&&veiculoAtual&&veiculoAtual.foguete)
       veiculoAtual.obj.grupo.position.add(corpo.grupo.position.clone()
         .sub(corpo.posicaoAnterior));
+    if(mochilaLargada&&corpoMochilaLargada===corpo){
+      // mochila largada num planeta acompanha a órbita dele,
+      // senão o planeta sai debaixo dela em poucos segundos
+      const deltaOrbita=corpo.grupo.position.clone().sub(corpo.posicaoAnterior);
+      mochilaParque.position.add(deltaOrbita);
+      anelMochila.position.add(deltaOrbita);
+    }
   }
   if(pilotoAutomatico&&dt>0){
     const destino=destinosNav[indiceNav];
@@ -1490,7 +1516,7 @@ function quadro(agora){
     const movimentoP=dirFrenteP.normalize().multiplyScalar(frente)
       .add(dirLadoP.normalize().multiplyScalar(lado));
     velocidade=(comprimento>.92?7.4:4.3)*Math.min(1,comprimento);
-    voando=false;mochilaCostas.visible=true;
+    voando=false;mochilaCostas.visible=temMochila;
     propulsoresLaterais.forEach(c=>c.visible=false);
     if(movimentoP.lengthSq()>.001){
       heroi.grupo.position.addScaledVector(movimentoP.normalize(),velocidade*dt);
