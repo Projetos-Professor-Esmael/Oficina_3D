@@ -1612,7 +1612,11 @@ function quadro(agora){
   if(corpoProximo&&noEspaco)
     cimaDesejada=heroi.grupo.position.clone()
       .sub(corpoProximo.grupo.position).normalize();
-  vetorCima.lerp(cimaDesejada,Math.min(1,dt*2.4)).normalize();
+  if(heroi.grupo.position.y<130&&!corpoPousado){
+    // dentro da atmosfera da Terra o cima é sempre o céu:
+    // nunca herda o cima invertido de um pouso embaixo de planeta
+    vetorCima.set(0,1,0);
+  }else vetorCima.lerp(cimaDesejada,Math.min(1,dt*2.4)).normalize();
   if(!veiculoAtual){
     // base completa: Y = cima local, Z = direção encarada projetada na
     // superfície. O alinhamento por arco mais curto fazia o herói andar
