@@ -1631,10 +1631,17 @@ function quadro(agora){
     if(frenteHeroi.lengthSq()<.01)
       frenteHeroi.crossVectors(vetorCima,new THREE.Vector3(1,0,0));
     frenteHeroi.normalize();
-    const ladoHeroi=new THREE.Vector3().crossVectors(vetorCima,frenteHeroi);
-    const baseHeroi=new THREE.Matrix4()
-      .makeBasis(ladoHeroi,vetorCima.clone(),frenteHeroi);
-    heroi.grupo.quaternion.setFromRotationMatrix(baseHeroi);
+    if(heroi.grupo.position.y<130&&!corpoPousado){
+      // na Terra: só gira em volta do eixo vertical, corpo sempre em pé
+      // e acima do chão — nunca de cabeça para baixo nem enterrado
+      heroi.grupo.rotation.set(0,Math.atan2(direcaoHeroi.x,direcaoHeroi.z),0);
+      if(heroi.grupo.position.y<0)heroi.grupo.position.y=0;
+    }else{
+      const ladoHeroi=new THREE.Vector3().crossVectors(vetorCima,frenteHeroi);
+      const baseHeroi=new THREE.Matrix4()
+        .makeBasis(ladoHeroi,vetorCima.clone(),frenteHeroi);
+      heroi.grupo.quaternion.setFromRotationMatrix(baseHeroi);
+    }
   }
   if(temMochila&&(Math.round(combustivel)!==atualizarStatus.ultimoCombustivel||
      Math.round(heroi.grupo.position.y)!==atualizarStatus.ultimaAltitude)){
