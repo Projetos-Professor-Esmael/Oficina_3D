@@ -1199,7 +1199,8 @@ function quadro(agora){
       corpo.centroOrbita.x+Math.cos(corpo.anguloOrbita)*corpo.raioOrbita,
       corpo.alturaOrbita,
       corpo.centroOrbita.z+Math.sin(corpo.anguloOrbita)*corpo.raioOrbita);
-    corpo.grupo.rotation.y+=dt*.05;
+    corpo.grupo.quaternion.premultiply(new THREE.Quaternion()
+      .setFromAxisAngle(new THREE.Vector3(0,1,0),dt*.05));
     if(corpoPousado===corpo&&!veiculoAtual)
       heroi.grupo.position.add(corpo.grupo.position.clone()
         .sub(corpo.posicaoAnterior));
@@ -1571,6 +1572,14 @@ function quadro(agora){
     voando=false;mochilaCostas.visible=temMochila;
     propulsoresLaterais.forEach(c=>c.visible=false);
     if(movimentoP.lengthSq()>.001){
+      const direcaoAndar=movimentoP.clone().normalize();
+      // esfera rolante: o planeta gira sob os pés conforme anda,
+      // como uma bola rolando — dá para contornar e voltar ao foguete
+      const eixoRolamento=new THREE.Vector3()
+        .crossVectors(normalAtual,direcaoAndar).normalize();
+      corpoPousado.grupo.quaternion.premultiply(new THREE.Quaternion()
+        .setFromAxisAngle(eixoRolamento,
+          -(velocidade*dt)/corpoPousado.raio));
       heroi.grupo.position.addScaledVector(movimentoP.normalize(),velocidade*dt);
       heroi.grupo.position.copy(centroP).add(heroi.grupo.position.clone()
         .sub(centroP).normalize().multiplyScalar(corpoPousado.raio));
@@ -1626,7 +1635,7 @@ function quadro(agora){
         soloAtual=topo;gravidadeAtual=corpo.gravidade;corpoAtual=corpo;
       }
     }
-    corpo.grupo.rotation.y+=dt*.012;
+
   }
   const altitude=Math.max(0,Math.round(heroi.grupo.position.y));
   const noEspaco=heroi.grupo.position.y>130;
@@ -2126,7 +2135,14 @@ function quadro(agora){
     camera.position.lerp(destinoCamera,Math.min(1,dt*7));
     if(heroi.grupo.position.y<130)
       camera.position.copy(limitarCameraAosSolidos(alvo,camera.position));
-    camera.up.copy(vetorCima);
+    if(corpoPousado){
+    const deltaCamera=camera.position.clone()
+      .sub(corpoPousado.grupo.position);
+    if(deltaCamera.length()<corpoPousado.raio+1.2&&deltaCamera.length()>.01)
+      camera.position.copy(corpoPousado.grupo.position)
+        .addScaledVector(deltaCamera.normalize(),corpoPousado.raio+1.2);
+  }
+  camera.up.copy(vetorCima);
     camera.lookAt(alvo.clone().add(new THREE.Vector3(-Math.sin(yaw)*2.2,0,-Math.cos(yaw)*2.2))
       .addScaledVector(vetorCima,-.15));
   }
