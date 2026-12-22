@@ -48,6 +48,12 @@
   #hud{max-width:46vw;font-size:12px;padding:7px 10px}
   #navegacao{top:calc(64px + env(safe-area-inset-top));font-size:12px}
  }
+
+ body.observador #hud,body.observador #analogico,body.observador #navegacao,
+ body.observador #listaRotas{display:none!important}
+ body.observador #botoes button{display:none!important}
+ body.observador #botoes #telescopio,body.observador #botoes #zoomMais,
+ body.observador #botoes #zoomMenos{display:block!important}
  #carregando{position:fixed;inset:0;background:radial-gradient(circle at 50% 35%,#123a6b,#02030d 72%);
   color:#fff;z-index:50;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:18px;font-family:Arial,sans-serif;text-align:center;padding:24px}
@@ -73,7 +79,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 observador-tela-limpa</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 tela-limpa-de-verdade</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -1390,6 +1396,7 @@ document.getElementById('telescopio').onclick=()=>{
   }
   placarCameraAte=Date.now()+4500;
   olhandoPeloWebb=!olhandoPeloWebb;
+  document.body.classList.toggle('observador',olhandoPeloWebb);
   if(olhandoPeloWebb){
     // astronauta em cima do James Webb, em pé na plataforma do observador
     if(veiculoAtual&&veiculoAtual.foguete){
