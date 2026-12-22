@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 imagens-fundidas-ceu</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 halley-corrigido</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -1312,6 +1312,19 @@ for(const objetoUniverso of [jamesWebb,buracoNegro,supernova,buracoMinhoca,
   ...constelacoesUniverso])
   objetoUniverso.traverse(parte=>{
     if(parte.material)parte.material.fog=false;});
+
+
+// cometa Halley: núcleo gelado + cauda de fogo
+const cometaHalley=new THREE.Group();
+cometaHalley.add(new THREE.Mesh(new THREE.SphereGeometry(7,20,16),
+  new THREE.MeshStandardMaterial({color:0xb8d8e8,roughness:.9})));
+const caudaHalley=new THREE.Mesh(new THREE.ConeGeometry(9,70,20,1,true),
+  new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.55,
+    side:THREE.DoubleSide,fog:false}));
+caudaHalley.position.y=42;cometaHalley.add(caudaHalley);
+const rotuloHalley=rotuloCeleste('Cometa Halley',80);rotuloHalley.position.y=18;
+cometaHalley.add(rotuloHalley);scene.add(cometaHalley);
+let anguloHalley=1.1;
 
 // navegação espacial: 🧭 troca o destino
 const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.position})),
