@@ -81,7 +81,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">Versão 28</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 29</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -92,7 +92,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 28 · 22/12/2026</div>
+<div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 29 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -107,6 +107,9 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
+const VERSAO_JOGO='Versão 29 · 22/12/2026';
+document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
+document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
 const renderer=Oficina3D.prepararRenderizador(canvas);
 const scene=new THREE.Scene();
@@ -114,6 +117,8 @@ scene.background=new THREE.Color(0x9fc7e8);
 scene.fog=new THREE.Fog(0x9fc7e8,45,110);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.25,16000);
 Oficina3D.iluminarCena(scene);
+const luzesCena=scene.children.filter(o=>o.isLight)
+  .map(o=>({luz:o,intensidade:o.intensity}));
 
 // mundo: 100 quarteirões (10 x 10) com cidade, deserto, floresta, mar e ilha
 const LIMITE=150;
@@ -976,10 +981,14 @@ function atirar(){
   tiro.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direcao.clone().normalize());
   const clarão=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),
     new THREE.MeshBasicMaterial({color:0xffc93c,transparent:true,opacity:.95}));
-  clarão.position.copy(heroi.grupo.position).add(new THREE.Vector3(0,1.55,0))
+  // no foguete o tiro sai do foguete, não do herói parado no chão
+  const origemTiro=veiculoAtual&&veiculoAtual.foguete?
+    veiculoAtual.obj.grupo.position.clone().add(new THREE.Vector3(0,10,0)):
+    heroi.grupo.position.clone().add(new THREE.Vector3(0,1.55,0));
+  clarão.position.copy(origemTiro)
     .add(direcao.clone().multiplyScalar(1.05));
   scene.add(clarão);setTimeout(()=>scene.remove(clarão),70);
-  tiro.position.copy(heroi.grupo.position).add(new THREE.Vector3(0,1.55,0))
+  tiro.position.copy(origemTiro)
     .add(direcao.clone().multiplyScalar(.6));
   scene.add(tiro);
   tiros.push({m:tiro,v:direcao.multiplyScalar(34),tempo:0});
@@ -1355,6 +1364,7 @@ let anguloHalley=1.1;
 // ===== pacote novo: missões, bases, alienígenas, dia/noite e chuva =====
 const explorados=new Set();let conquistas=0;
 const basesConstruidas=new Set();
+const basesNoPlaneta=[]; // {grupo,corpo}: acompanham órbita e giro
 // nave mãe alienígena perto da estação
 const naveMae=new THREE.Group();
 const discoMae=new THREE.Mesh(new THREE.CylinderGeometry(26,34,7,28),
@@ -1371,7 +1381,7 @@ for(let i=0;i<10;i++){
 }
 const rotuloMae=rotuloCeleste('🛸 Nave Mãe Alienígena',120);
 rotuloMae.position.y=20;naveMae.add(rotuloMae);scene.add(naveMae);
-let vidaNaveMae=300,anguloNaveMae=0;
+let vidaNaveMae=300,anguloNaveMae=0,proximoTiroAlien=0;const tirosAliens=[];
 // chuva na cidade
 const chuvaGeo=new THREE.BufferGeometry();
 const chuvaPos=new Float32Array(900*3);
@@ -1387,7 +1397,7 @@ chuva.visible=false;scene.add(chuva);
 let cicloDia=0.32; // 0..1 dia/noite
 function pacoteNovo(dt,agora){
   // nave mãe orbita perto da estação, girando
-  anguloNaveMae+=dt*.02;
+  anguloNaveMae+=dt*.02*velocidadeTempo;
   naveMae.position.set(Math.cos(anguloNaveMae)*300,330,
     Math.sin(anguloNaveMae)*300);
   naveMae.rotation.y+=dt*.25;
@@ -1415,11 +1425,21 @@ function pacoteNovo(dt,agora){
       bandeira.position.set(6.4,5.1,0);base.add(bandeira);
       const placaBase=rotuloCeleste('Base '+corpoPousado.nome+' · Esmael',42);
       placaBase.position.y=10;base.add(placaBase);
-      base.position.copy(heroi.grupo.position);
-      const cimaBase=heroi.grupo.position.clone()
+      // ao lado do herói (não em cima dele), fincada na superfície
+      const cimaHeroi=heroi.grupo.position.clone()
         .sub(corpoPousado.grupo.position).normalize();
+      let tangenteBase=new THREE.Vector3()
+        .crossVectors(cimaHeroi,new THREE.Vector3(0,1,0));
+      if(tangenteBase.lengthSq()<.01)tangenteBase.set(1,0,0);
+      tangenteBase.normalize();
+      const cimaBase=heroi.grupo.position.clone()
+        .addScaledVector(tangenteBase,9)
+        .sub(corpoPousado.grupo.position).normalize();
+      base.position.copy(corpoPousado.grupo.position)
+        .addScaledVector(cimaBase,corpoPousado.raio);
       base.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),cimaBase);
       scene.add(base);
+      basesNoPlaneta.push({grupo:base,corpo:corpoPousado});
       if(placar)placar.textContent='🏠 Base construída na '+corpoPousado.nome+
         ' com bandeira do Esmael! +'+premio+' moedas';
     }
@@ -1443,6 +1463,40 @@ function pacoteNovo(dt,agora){
     scene.background=new THREE.Color(chovendo?0x5a6a7a:
       noite?0x0a1026:solAlto<.25?0xf2a65a:0x9fd4f2);
     if(scene.fog)scene.fog.color.copy(scene.background);
+    const fatorLuz=chovendo?.62:noite?.2:solAlto<.25?.55:1;
+    for(const item of luzesCena)item.luz.intensity=item.intensidade*fatorLuz;
+  }else{
+    for(const item of luzesCena)item.luz.intensity=item.intensidade;
+  }
+  // batalha: a nave mãe atira em quem chegar perto
+  const posAlvoAlien=veiculoAtual&&veiculoAtual.foguete?
+    veiculoAtual.obj.grupo.position:heroi.grupo.position;
+  if(vidaNaveMae>0&&posAlvoAlien.distanceTo(naveMae.position)<110&&
+     agora>proximoTiroAlien){
+    proximoTiroAlien=agora+1400;
+    const tiroAlien=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),
+      new THREE.MeshBasicMaterial({color:0xff3b30,fog:false}));
+    tiroAlien.position.copy(naveMae.position).add(new THREE.Vector3(0,-4,0));
+    scene.add(tiroAlien);
+    tirosAliens.push({m:tiroAlien,tempo:0,
+      v:posAlvoAlien.clone().sub(tiroAlien.position).normalize()
+        .multiplyScalar(30)});
+  }
+  for(let i=tirosAliens.length-1;i>=0;i--){
+    const tiroAlien=tirosAliens[i];tiroAlien.tempo+=dt;
+    tiroAlien.m.position.addScaledVector(tiroAlien.v,dt);
+    let acertouAlien=false;
+    if(tiroAlien.m.position.distanceTo(posAlvoAlien)<4.5){
+      acertouAlien=true;vida=Math.max(1,vida-8);atualizarStatus();
+      efeitoImpacto(tiroAlien.m.position.clone(),0xff3b30);
+      const placarAlien=document.getElementById('placar');
+      if(placarAlien)placarAlien.textContent=
+        '🛸 A nave mãe alienígena acertou você! Atire nela para derrubar (vida dela: '+
+        Math.max(0,vidaNaveMae)+')';
+    }
+    if(acertouAlien||tiroAlien.tempo>5){
+      scene.remove(tiroAlien.m);tirosAliens.splice(i,1);
+    }
   }
 }
 
@@ -1452,8 +1506,8 @@ const pontoGalaxiasProfundas=jamesWebb.position.clone()
 const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.position})),
   {nome:'Terra · San Andreas',pos:()=>new THREE.Vector3(7.5,0,7.5)},
   {nome:'Estação Espacial Internacional',pos:()=>estacaoEspacial.position,
-   vel:()=>new THREE.Vector3(-Math.sin(anguloEstacao)*210*.012,0,
-     Math.cos(anguloEstacao)*210*.012)},
+   vel:()=>new THREE.Vector3(-Math.sin(anguloEstacao)*210*.012*velocidadeTempo,0,
+     Math.cos(anguloEstacao)*210*.012*velocidadeTempo)},
   {nome:'Sol',pos:()=>sol.position},
   {nome:'Telescópio James Webb',pos:()=>jamesWebb.position.clone().add(new THREE.Vector3(0,24,0))},
   {nome:'Buraco Negro Sagitário A*',pos:()=>buracoNegro.position.clone().add(new THREE.Vector3(0,330,0))},
@@ -1466,10 +1520,13 @@ const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.positi
      -Math.sin(anguloHalley)*980*.012*velocidadeTempo,
      Math.cos(anguloHalley*2)*320*.012*velocidadeTempo,
      Math.cos(anguloHalley)*980*.012*velocidadeTempo)},
-  {nome:'🛸 Nave Mãe Alienígena',pos:()=>naveMae.position},
+  {nome:'🛸 Nave Mãe Alienígena',
+   pos:()=>naveMae.position.clone().add(new THREE.Vector3(0,20,0)),
+   vel:()=>new THREE.Vector3(-Math.sin(anguloNaveMae)*300*.02*velocidadeTempo,0,
+     Math.cos(anguloNaveMae)*300*.02*velocidadeTempo)},
   {nome:'🌌 Galáxias Profundas',pos:()=>pontoGalaxiasProfundas.clone()}];
 let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
-let corEraEspaco=0x02030d,velocidadeTempo=1; // buraco de minhoca: passado/presente/futuro
+let corEraEspaco=0x02030d,velocidadeTempo=1,indiceEra=1; // começa no presente // buraco de minhoca: passado/presente/futuro
 let pilotoAutomatico=false;
 function definirPiloto(ligar){
   placarCameraAte=Date.now()+4500;
@@ -1657,8 +1714,16 @@ function quadro(agora){
       corpo.centroOrbita.x+Math.cos(corpo.anguloOrbita)*corpo.raioOrbita,
       corpo.alturaOrbita,
       corpo.centroOrbita.z+Math.sin(corpo.anguloOrbita)*corpo.raioOrbita);
-    corpo.grupo.quaternion.premultiply(new THREE.Quaternion()
-      .setFromAxisAngle(new THREE.Vector3(0,1,0),dt*.05));
+    const giroPlaneta=new THREE.Quaternion()
+      .setFromAxisAngle(new THREE.Vector3(0,1,0),dt*.05*velocidadeTempo);
+    corpo.grupo.quaternion.premultiply(giroPlaneta);
+    for(const basePlaneta of basesNoPlaneta){
+      if(basePlaneta.corpo!==corpo)continue;
+      const deslocBase=basePlaneta.grupo.position.clone()
+        .sub(corpo.posicaoAnterior).applyQuaternion(giroPlaneta);
+      basePlaneta.grupo.position.copy(corpo.grupo.position).add(deslocBase);
+      basePlaneta.grupo.quaternion.premultiply(giroPlaneta);
+    }
     if(corpoPousado===corpo&&!veiculoAtual)
       heroi.grupo.position.add(corpo.grupo.position.clone()
         .sub(corpo.posicaoAnterior));
@@ -1772,7 +1837,7 @@ function quadro(agora){
     }
   }
   terraGrupo.rotation.y+=dt*.006;
-  anguloEstacao+=dt*.012;
+  anguloEstacao+=dt*.012*velocidadeTempo;
   estacaoEspacial.position.set(Math.cos(anguloEstacao)*210,255,
     Math.sin(anguloEstacao)*210);
   estacaoEspacial.rotation.y=-anguloEstacao;
@@ -2581,6 +2646,22 @@ function quadro(agora){
         }
       }
     }
+    if(!acertou&&vidaNaveMae>0&&
+       tiro.m.position.distanceTo(naveMae.position)<36){
+      acertou=true;vidaNaveMae-=34;
+      efeitoImpacto(tiro.m.position.clone(),0xffa53c);
+      const placarNave=document.getElementById('placar');
+      if(vidaNaveMae<=0){
+        moedas+=200;atualizarStatus();
+        efeitoImpacto(naveMae.position.clone(),0xffd93c);
+        naveMae.visible=false;
+        if(placarNave)placarNave.textContent=
+          '🛸💥 Nave mãe alienígena derrubada! +200 moedas';
+        setTimeout(()=>{vidaNaveMae=300;naveMae.visible=true;},60000);
+      }else if(placarNave){
+        placarNave.textContent='🛸 Acertou a nave mãe! Vida dela: '+vidaNaveMae;
+      }
+    }
     if(acertou||tiro.tempo>1.6){scene.remove(tiro.m);tiros.splice(i,1);}
   }
   // câmera sobre o ombro, livre ao redor, olhando para o herói
@@ -2763,7 +2844,7 @@ function quadro(agora){
       {nome:'PASSADO',ano:'ano 65 milhões a.C. — era dos dinossauros',cor:0x1a2a12,vel:.4},
       {nome:'PRESENTE',ano:'ano 2026 — tempo atual',cor:0x050914,vel:1},
       {nome:'FUTURO',ano:'ano 3026 — mil anos à frente',cor:0x140a2a,vel:2.6}];
-    const era=eras[Math.floor(Math.random()*3)];
+    indiceEra=(indiceEra+1)%3;const era=eras[indiceEra];
     corEraEspaco=era.cor;velocidadeTempo=era.vel;
     scene.background=new THREE.Color(era.cor);
     const placarEra=document.getElementById('placar');
