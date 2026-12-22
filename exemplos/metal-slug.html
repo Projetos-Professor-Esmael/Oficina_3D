@@ -79,7 +79,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 tela-limpa-de-verdade</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 anel-transparente</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -719,7 +719,7 @@ let proximaTempestade=performance.now()+45000;
 let tempestadeSolarAte=0;
 const anelHeroi=new THREE.Mesh(new THREE.TorusGeometry(.85,.09,10,32),
   new THREE.MeshBasicMaterial({color:0xffd93c,transparent:true,opacity:.95,
-    depthTest:false}));
+    depthTest:false},transparent:true,opacity:.35));
 anelHeroi.rotation.x=Math.PI/2;anelHeroi.renderOrder=15;scene.add(anelHeroi);
 // câmera não entra em prédio/árvore/objeto sólido: encurta o caminho
 // do alvo até a câmera no primeiro sólido que ela atravessaria
