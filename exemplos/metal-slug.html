@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 andar-no-planeta</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 sistema-solar-nasa</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -405,6 +405,45 @@ corpoCeleste('Saturno',-320,720,-260,32,0xe3cf9f,17,true);
 corpoCeleste('Urano',330,840,-320,24,0x8fd8d8,14,false);
 corpoCeleste('Netuno',-120,980,330,23,0x3f6fd8,18,false);
 corpoCeleste('Plutão',430,1180,430,12,0xd8b48f,1,false);
+// luas citadas na história "Destination: Solar System" (Google Arts & Culture/NASA)
+function luaDePlaneta(nome,planeta,distancia,raio,cor,gravidade,angulo){
+  const mae=corposCelestes.find(c=>c.nome===planeta);
+  const corpo=corpoCeleste(nome,mae.grupo.position.x+distancia,
+    mae.grupo.position.y,mae.grupo.position.z,raio,cor,gravidade,false);
+  corpo.planetaMae=mae;corpo.distanciaMae=distancia;corpo.anguloMae=angulo;
+  return corpo;
+}
+luaDePlaneta('Fobos','Marte',34,5,0x8a7a6a,1,.4);
+luaDePlaneta('Deimos','Marte',48,4,0x9a8a7a,.8,2.6);
+luaDePlaneta('Io','Júpiter',62,8,0xe8d44d,3,.2);
+luaDePlaneta('Europa','Júpiter',82,7,0xd8e4e8,2.2,1.7);
+luaDePlaneta('Ganimedes','Júpiter',104,10,0xa89880,2.3,3.4);
+luaDePlaneta('Calisto','Júpiter',128,9,0x7a7268,2,5.1);
+luaDePlaneta('Titã','Saturno',66,9,0xe0a83c,2.2,.9);
+luaDePlaneta('Encélado','Saturno',86,5,0xf0f4f6,1.2,2.9);
+luaDePlaneta('Mimas','Saturno',104,4,0xc8c4bc,1,4.7);
+luaDePlaneta('Caronte','Plutão',30,6,0xb8a898,1,1.2);
+// marcos da exploração espacial, um por corpo (história da NASA)
+const fatosExploracao={
+ 'Mercúrio':'Mariner 10 sobrevoou em 1974; MESSENGER orbitou em 2011',
+ 'Vênus':'Venera 7 pousou em 1967, primeiro pouso em outro planeta',
+ 'Marte':'Pathfinder foi o primeiro rover, em 1997',
+ 'Fobos':'a missão MMX deve pousar e coletar amostras',
+ 'Deimos':'lua de Marte ainda não visitada diretamente',
+ 'Júpiter':'Pioneer 10 sobrevoou em 1973; Galileo orbitou em 1989',
+ 'Io':'lua vulcânica de Júpiter, sobrevoada pela Pioneer 10',
+ 'Europa':'lua gelada de Júpiter, alvo da Europa Clipper',
+ 'Ganimedes':'maior lua do sistema solar; JUICE chega em 2032',
+ 'Calisto':'lua de Júpiter fotografada pela Galileo',
+ 'Saturno':'Cassini orbitou em 1997 e mergulhou em 2017',
+ 'Titã':'a sonda Huygens pousou em 2005; Dragonfly vai voar lá',
+ 'Encélado':'lua gelada de Saturno fotografada pela Cassini',
+ 'Mimas':'lua de Saturno com uma cratera gigante',
+ 'Urano':'só a Voyager 2 sobrevoou, há quase 40 anos',
+ 'Netuno':'só a Voyager 2 sobrevoou, há quase 40 anos',
+ 'Plutão':'New Horizons sobrevoou em 2015',
+ 'Caronte':'lua de Plutão visitada pela New Horizons em 2015',
+ 'Lua':'nosso satélite natural, em órbita da Terra'};
 const terraGrupo=new THREE.Group();terraGrupo.position.set(0,-272,0);
 const esferaTerra=new THREE.Mesh(new THREE.SphereGeometry(268,56,42),
   new THREE.MeshStandardMaterial({color:0x2a6fd8,roughness:.65}));
@@ -603,7 +642,13 @@ fogueteGrupo.position.set(baseX,1.1,baseZ);scene.add(fogueteGrupo);
 veiculos.push({obj:{grupo:fogueteGrupo,girarRodas:function(){}},nome:'foguete',
   maxima:60,aceleracao:20,raio:6,angulo:0,velocidade:0,foguete:true,vyFoguete:0});
 for(const corpo of corposCelestes){
-  if(corpo.nome==='Lua'){
+  if(corpo.planetaMae){
+    corpo.centroOrbita=corpo.planetaMae.grupo.position.clone();
+    corpo.raioOrbita=corpo.distanciaMae;
+    corpo.anguloOrbita=corpo.anguloMae;
+    corpo.velocidadeOrbita=14/corpo.distanciaMae;
+    corpo.alturaOrbita=corpo.planetaMae.grupo.position.y;
+  }else if(corpo.nome==='Lua'){
     corpo.centroOrbita=new THREE.Vector3(0,0,0);
     corpo.raioOrbita=Math.hypot(corpo.grupo.position.x,corpo.grupo.position.z);
     corpo.anguloOrbita=Math.atan2(corpo.grupo.position.z,corpo.grupo.position.x);
@@ -1200,6 +1245,10 @@ function quadro(agora){
     agachado&&!veiculoAtual?2.3:correndo?7.4:4.3;
   for(const corpo of corposCelestes){
     corpo.posicaoAnterior.copy(corpo.grupo.position);
+    if(corpo.planetaMae){
+      corpo.centroOrbita.copy(corpo.planetaMae.grupo.position);
+      corpo.alturaOrbita=corpo.planetaMae.grupo.position.y;
+    }
     corpo.anguloOrbita+=corpo.velocidadeOrbita*dt;
     corpo.grupo.position.set(
       corpo.centroOrbita.x+Math.cos(corpo.anguloOrbita)*corpo.raioOrbita,
@@ -1723,7 +1772,9 @@ function quadro(agora){
   }
   if(noChao&&combustivel<1000)combustivel=Math.min(1000,combustivel+dt*90);
   atualizarStatus.corpo=corpoAtual&&noChao?
-    corpoAtual.nome+' · gravidade '+(corpoAtual.gravidade/16).toFixed(2)+'g':null;
+    corpoAtual.nome+' · gravidade '+(corpoAtual.gravidade/16).toFixed(2)+'g'+
+    (fatosExploracao[corpoAtual.nome]?
+      ' · '+fatosExploracao[corpoAtual.nome]:''):null;
   if(atualizarStatus.corpo!==atualizarStatus.ultimoCorpo){
     atualizarStatus.ultimoCorpo=atualizarStatus.corpo;atualizarStatus();
   }
