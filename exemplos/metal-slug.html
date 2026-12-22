@@ -688,6 +688,39 @@ function limitarCameraAosSolidos(origem,destino){
   return destino;
 }
 let corpoPousado=null,corpoPousadoFoguete=null;
+// cabos de fixação: prendem o foguete pousado ao chão do planeta
+const cabosFixacao=[];
+for(let i=0;i<4;i++){
+  const geometriaCabo=new THREE.BufferGeometry()
+    .setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+  const cabo=new THREE.Line(geometriaCabo,
+    new THREE.LineBasicMaterial({color:0xffd93c}));
+  cabo.visible=false;cabo.frustumCulled=false;scene.add(cabo);
+  cabosFixacao.push(cabo);
+}
+// roupa de astronauta: aparece no espaço e suporta andar em
+// qualquer gravidade, inclusive a de Júpiter
+const roupaAstronauta=new THREE.Group();
+{
+  const tecido=new THREE.MeshStandardMaterial({color:0xf4f6f8,roughness:.55});
+  const tronco=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),tecido);
+  tronco.scale.set(1,1.25,.78);tronco.position.y=1.15;roupaAstronauta.add(tronco);
+  const painel=new THREE.Mesh(new THREE.BoxGeometry(.34,.26,.08),
+    new THREE.MeshStandardMaterial({color:0x243447,roughness:.4}));
+  painel.position.set(0,1.22,.34);roupaAstronauta.add(painel);
+  const luzPainel=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),
+    new THREE.MeshBasicMaterial({color:0x39ff88}));
+  luzPainel.position.set(-.09,1.26,.4);roupaAstronauta.add(luzPainel);
+  const luzPainel2=luzPainel.clone();
+  luzPainel2.material=new THREE.MeshBasicMaterial({color:0xff5252});
+  luzPainel2.position.x=.09;roupaAstronauta.add(luzPainel2);
+  const suporteVida=new THREE.Mesh(new THREE.BoxGeometry(.52,.72,.3),tecido);
+  suporteVida.position.set(0,1.2,-.42);roupaAstronauta.add(suporteVida);
+  const faixa=new THREE.Mesh(new THREE.TorusGeometry(.4,.05,8,24),
+    new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.5}));
+  faixa.rotation.x=Math.PI/2;faixa.position.y=.82;roupaAstronauta.add(faixa);
+}
+roupaAstronauta.visible=false;heroi.grupo.add(roupaAstronauta);
 const vetorCima=new THREE.Vector3(0,1,0);
 const normalPouso=new THREE.Vector3(0,1,0); // 'cima' do local de pouso
 const direcaoHeroi=new THREE.Vector3(0,0,1); // para onde o modelo encara (+Z local)
@@ -1169,9 +1202,11 @@ function quadro(agora){
     if(corpoPousado===corpo&&!veiculoAtual)
       heroi.grupo.position.add(corpo.grupo.position.clone()
         .sub(corpo.posicaoAnterior));
-    if(corpoPousadoFoguete===corpo&&veiculoAtual&&veiculoAtual.foguete)
-      veiculoAtual.obj.grupo.position.add(corpo.grupo.position.clone()
-        .sub(corpo.posicaoAnterior));
+    if(corpoPousadoFoguete===corpo){
+      const veiculoFoguete=veiculos.find(v=>v.foguete);
+      if(veiculoFoguete)veiculoFoguete.obj.grupo.position
+        .add(corpo.grupo.position.clone().sub(corpo.posicaoAnterior));
+    }
     if(mochilaLargada&&corpoMochilaLargada===corpo){
       // mochila largada num planeta acompanha a órbita dele,
       // senão o planeta sai debaixo dela em poucos segundos
@@ -1335,6 +1370,20 @@ function quadro(agora){
       velocidadeEspacial.set(0,0,0);veiculoAtual=null;
       if(pilotoAutomatico)definirPiloto(false);
       heroi.grupo.visible=true;atualizarStatus();
+    }
+  }
+  if(!veiculoAtual&&heroi.grupo.position.y>130&&
+     !(segurandoPulo||teclas.Space||segurandoTurbo)){
+    for(const corpo of corposCelestes){
+      const deltaInicio=heroi.grupo.position.clone().sub(corpo.grupo.position);
+      if(deltaInicio.length()<=corpo.raio+1.3&&deltaInicio.length()>.01){
+        corpoPousado=corpo;noChao=true;
+        normalPouso.copy(deltaInicio.normalize());
+        heroi.grupo.position.copy(corpo.grupo.position)
+          .addScaledVector(normalPouso,corpo.raio);
+        velocidadeEspacial.set(0,0,0);
+        break;
+      }
     }
   }
   const comprimento=Math.hypot(frente,lado);
@@ -1666,7 +1715,36 @@ function quadro(agora){
       dt*(segurandoTurbo?1000/45:1000/600));
   }
   if(noChao&&combustivel<1000)combustivel=Math.min(1000,combustivel+dt*90);
-  atualizarStatus.corpo=corpoAtual&&noChao?corpoAtual.nome:null;
+  atualizarStatus.corpo=corpoAtual&&noChao?
+    corpoAtual.nome+' · gravidade '+(corpoAtual.gravidade/16).toFixed(2)+'g':null;
+  roupaAstronauta.visible=heroi.grupo.position.y>90;
+  {
+    const veiculoFoguete=veiculos.find(v=>v.foguete);
+    const mostrarCabos=!!(corpoPousadoFoguete&&veiculoFoguete);
+    cabosFixacao.forEach((cabo,i)=>{
+      cabo.visible=mostrarCabos;
+      if(!mostrarCabos)return;
+      const posFoguete=veiculoFoguete.obj.grupo.position;
+      const normalCabo=posFoguete.clone()
+        .sub(corpoPousadoFoguete.grupo.position).normalize();
+      const tangenteCabo=new THREE.Vector3()
+        .crossVectors(normalCabo,new THREE.Vector3(0,1,0));
+      if(tangenteCabo.lengthSq()<.01)tangenteCabo.set(1,0,0);
+      tangenteCabo.normalize();
+      const tangente2=new THREE.Vector3()
+        .crossVectors(normalCabo,tangenteCabo);
+      const anguloCabo=i*Math.PI/2+.4;
+      const ancora=corpoPousadoFoguete.grupo.position.clone()
+        .addScaledVector(normalCabo,corpoPousadoFoguete.raio)
+        .addScaledVector(tangenteCabo,Math.cos(anguloCabo)*4.2)
+        .addScaledVector(tangente2,Math.sin(anguloCabo)*4.2);
+      ancora.sub(corpoPousadoFoguete.grupo.position).normalize()
+        .multiplyScalar(corpoPousadoFoguete.raio)
+        .add(corpoPousadoFoguete.grupo.position);
+      const topoCabo=posFoguete.clone().addScaledVector(normalCabo,2.2);
+      cabo.geometry.setFromPoints([topoCabo,ancora]);
+    });
+  }
   corpoPousado=noChao?corpoAtual:null;
   if(noChao&&agachado&&heroi.grupo.position.y>130){
     agachado=false;
