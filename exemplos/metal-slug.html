@@ -73,12 +73,12 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 universo-novo-webb</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 webb-observador</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>⬇️ Descer no espaço: toque 🧎 e o propulsor principal inverte, empurrando para baixo; toque de novo para parar de descer<br>🤖 Piloto automático: escolha o destino no 🧭 e toque 🤖 — mochila ou foguete voam, freiam e aterrissam sozinhos; o foguete abre as pernas de pouso. Explore, entre de novo, escolha Terra · San Andreas e 🤖 para voltar<br>🚪 A pé e parado, a porta larga a mochila a jato onde você está; volte perto dela e aperte 🚪 para pegar de novo<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🔭 Telescópio James Webb na rota do 🧭: chegue de 🤖, saia do foguete para a plataforma do observador e aperte 🔭 para ver milhares de galáxias (só de lá) · Buraco Negro Sagitário A*, Supernova e Buraco de Minhoca também estão na rota do piloto<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>⬇️ Descer no espaço: toque 🧎 e o propulsor principal inverte, empurrando para baixo; toque de novo para parar de descer<br>🤖 Piloto automático: escolha o destino no 🧭 e toque 🤖 — mochila ou foguete voam, freiam e aterrissam sozinhos; o foguete abre as pernas de pouso. Explore, entre de novo, escolha Terra · San Andreas e 🤖 para voltar<br>🚪 A pé e parado, a porta larga a mochila a jato onde você está; volte perto dela e aperte 🚪 para pegar de novo<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
@@ -986,6 +986,12 @@ function entrarOuSair(){
         .sub(centro).normalize().multiplyScalar(corpoPousadoFoguete.raio));
       normalPouso.copy(heroi.grupo.position.clone().sub(centro).normalize());
       velocidadeEspacial.set(0,0,0);
+    }else if(veiculoAtual.foguete&&
+        veiculoAtual.obj.grupo.position.distanceTo(jamesWebb.position)<70){
+      noObservadorWebb=true;noChao=true;
+      velocidadeEspacial.set(0,0,0);
+      heroi.grupo.position.copy(jamesWebb.position)
+        .add(new THREE.Vector3(2,20.8,2));
     }else{
       heroi.grupo.position.copy(veiculoAtual.obj.grupo.position)
         .add(new THREE.Vector3(2.4,0,2.4));
@@ -1008,6 +1014,8 @@ function entrarOuSair(){
     mochilaCostas.visible=true;atualizarStatus();return;
   }
   if(maisPerto&&menor<maisPerto.raio+1.6){
+    noObservadorWebb=false;olhandoPeloWebb=false;
+    document.getElementById('telescopio').style.background='';
     veiculoAtual=maisPerto;
     heroi.grupo.visible=veiculoAtual.nome==='moto'||!!veiculoAtual.montado;
     return;
@@ -1122,6 +1130,7 @@ document.getElementById('girar').onclick=async()=>{
 
 // ===== UNIVERSO REFEITO DO ZERO (referência: 3D Solar System) =====
 // órbitas desenhadas ao redor do Sol, cores vivas por planeta
+const linhasOrbitaUniverso=[];
 for(const corpo of corposCelestes){
   if(corpo.planetaMae||corpo.nome==='Lua')continue;
   const raioOrbitaVisual=corpo.grupo.position.distanceTo(
@@ -1136,29 +1145,29 @@ for(const corpo of corposCelestes){
   }
   const linhaOrbita=new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(pontosOrbita),
-    new THREE.LineBasicMaterial({color:0x8fb8e8,transparent:true,opacity:.35}));
-  scene.add(linhaOrbita);
+    new THREE.LineBasicMaterial({color:0x8fb8e8,transparent:true,opacity:.5,fog:false}));
+  linhasOrbitaUniverso.push(linhaOrbita);scene.add(linhaOrbita);
 }
 // constelações: estrelas ligadas por linhas, nomes no espaço
 function constelacao(nome,centro,pontos){
   const grupo=new THREE.Group();grupo.position.copy(centro);
-  const material=new THREE.LineBasicMaterial({color:0xa8c8ff,transparent:true,opacity:.7});
+  const material=new THREE.LineBasicMaterial({color:0xa8c8ff,transparent:true,opacity:.9,fog:false});
   grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(
     pontos.map(p=>new THREE.Vector3(p[0],p[1],0))),material));
   for(const p of pontos){
-    const estrela=new THREE.Mesh(new THREE.SphereGeometry(2.2,10,8),
-      new THREE.MeshBasicMaterial({color:0xffffff}));
+    const estrela=new THREE.Mesh(new THREE.SphereGeometry(5,10,8),
+      new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));
     estrela.position.set(p[0],p[1],0);grupo.add(estrela);
   }
   const rotulo=rotuloCeleste(nome,90);rotulo.position.y=70;grupo.add(rotulo);
   scene.add(grupo);return grupo;
 }
-constelacao('Órion',new THREE.Vector3(-900,1500,-1400),
-  [[-60,60],[-20,30],[0,0],[20,-5],[45,-35],[-45,-70],[55,55]]);
+const constelacoesUniverso=[constelacao('Órion',new THREE.Vector3(-900,1500,-1400),
+  [[-60,60],[-20,30],[0,0],[20,-5],[45,-35],[-45,-70],[55,55]]),
 constelacao('Cruzeiro do Sul',new THREE.Vector3(1100,900,-1500),
-  [[0,70],[0,-70],[-55,10],[55,25],[18,-25]]);
+  [[0,70],[0,-70],[-55,10],[55,25],[18,-25]]),
 constelacao('Escorpião',new THREE.Vector3(1400,1700,600),
-  [[-80,40],[-50,25],[-20,10],[10,-5],[35,-30],[30,-65],[0,-85]]);
+  [[-80,40],[-50,25],[-20,10],[10,-5],[35,-30],[30,-65],[0,-85]])];
 // telescópio James Webb: espelho dourado hexagonal + escudo prateado
 const jamesWebb=new THREE.Group();jamesWebb.position.set(0,1560,-980);
 const escudoWebb=new THREE.Mesh(new THREE.CylinderGeometry(26,30,1.2,6),
@@ -1201,7 +1210,7 @@ const galaxias=(()=>{
     size:9,vertexColors:true,transparent:true,opacity:.95,fog:false}));
   pontos.visible=false;scene.add(pontos);return pontos;
 })();
-let olhandoPeloWebb=false;
+let olhandoPeloWebb=false,noObservadorWebb=false;
 // buraco negro Sagitário A* com disco de acreção
 const buracoNegro=new THREE.Group();buracoNegro.position.set(-2100,2100,-2400);
 buracoNegro.add(new THREE.Mesh(new THREE.SphereGeometry(46,32,24),
@@ -1237,6 +1246,10 @@ for(let i=0;i<4;i++){
 }
 const rotuloMinhoca=rotuloCeleste('Buraco de Minhoca',210);
 rotuloMinhoca.position.y=95;buracoMinhoca.add(rotuloMinhoca);scene.add(buracoMinhoca);
+for(const objetoUniverso of [jamesWebb,buracoNegro,supernova,buracoMinhoca,
+  ...constelacoesUniverso])
+  objetoUniverso.traverse(parte=>{
+    if(parte.material)parte.material.fog=false;});
 
 // navegação espacial: 🧭 troca o destino
 const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.position})),
@@ -1245,11 +1258,13 @@ const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.positi
   {nome:'Sol',pos:()=>sol.position},
   {nome:'Telescópio James Webb',pos:()=>jamesWebb.position.clone().add(new THREE.Vector3(0,24,0))},
   {nome:'Buraco Negro Sagitário A*',pos:()=>buracoNegro.position.clone().add(new THREE.Vector3(0,120,0))},
-  {nome:'Supernova',pos:()=>supernova.position.clone().add(new THREE.Vector3(0,150,0))},
-  {nome:'Buraco de Minhoca',pos:()=>buracoMinhoca.position}];
+  {nome:'Supernova',pos:()=>supernova.position.clone().add(new THREE.Vector3(0,195,0))},
+  {nome:'Buraco de Minhoca',pos:()=>buracoMinhoca.position.clone().add(new THREE.Vector3(0,15,100))}];
 let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
 let pilotoAutomatico=false;
 function definirPiloto(ligar){
+  placarCameraAte=Date.now()+4500;
+  if(ligar)noObservadorWebb=false;
   const placarPiloto=document.getElementById('placar');
   if(ligar){
     const destinoPiloto=destinosNav[indiceNav];
@@ -1284,7 +1299,18 @@ document.getElementById('telescopio').onclick=()=>{
       '🔭 O James Webb está longe: escolha ele no 🧭 e vá de 🤖 piloto automático';
     return;
   }
+  placarCameraAte=Date.now()+4500;
   olhandoPeloWebb=!olhandoPeloWebb;
+  if(olhandoPeloWebb){
+    // astronauta em cima do James Webb, em pé na plataforma do observador
+    if(veiculoAtual&&veiculoAtual.foguete){
+      veiculoAtual.velocidade=0;veiculoAtual=null;}
+    noObservadorWebb=true;noChao=true;vy=0;
+    velocidadeEspacial.set(0,0,0);
+    heroi.grupo.visible=true;
+    heroi.grupo.position.copy(jamesWebb.position)
+      .add(new THREE.Vector3(2,20.8,2));
+  }
   document.getElementById('telescopio').style.background=
     olhandoPeloWebb?'rgba(55,214,122,.85)':'';
   if(placarWebb)placarWebb.textContent=olhandoPeloWebb?
@@ -1472,7 +1498,8 @@ function quadro(agora){
           corpoPousadoFoguete=null;
           pernasPouso.forEach(perna=>perna.visible=true);
         }else{
-          pernasPouso.forEach(perna=>perna.visible=false);
+          pernasPouso.forEach(perna=>perna.visible=
+            destino.nome.startsWith('Telescópio'));
         }
         chamaFoguete.visible=false;
         propulsoresFoguete.forEach(c=>c.visible=false);
@@ -1489,9 +1516,14 @@ function quadro(agora){
           posicaoAtual.set(7.5,0,7.5);noChao=true;agachado=false;
         }
       }
+      placarCameraAte=Date.now()+6000;
       const placarChegada=document.getElementById('placar');
       if(placarChegada)placarChegada.textContent=
-        '🤖 Chegou: '+destino.nome+' — saia e explore!';
+        destino.nome.startsWith('Telescópio')?
+        '🤖 Chegou ao James Webb — aperte 🔭 ou saia 🚪 para a plataforma do observador':
+        corpoDestino||destino.nome.startsWith('Terra')?
+        '🤖 Chegou: '+destino.nome+' — saia e explore!':
+        '🤖 Chegou: '+destino.nome+' — fique no foguete/mochila e escolha o próximo destino no 🧭';
     }
   }
   terraGrupo.rotation.y+=dt*.006;
@@ -1740,7 +1772,24 @@ function quadro(agora){
       }
     }
   }
-  if(!veiculoAtual&&comprimento>.08&&corpoPousado&&noChao){
+  if(!veiculoAtual&&comprimento>.08&&noObservadorWebb){
+    frente/=Math.max(1,comprimento);lado/=Math.max(1,comprimento);
+    const movimentoObs=new THREE.Vector3(
+      Math.cos(yaw)*lado-Math.sin(yaw)*frente,0,
+      -Math.sin(yaw)*lado-Math.cos(yaw)*frente);
+    velocidade=(comprimento>.92?5.5:3.4)*Math.min(1,comprimento);
+    heroi.grupo.position.addScaledVector(movimentoObs.normalize(),velocidade*dt);
+    const afastObs=new THREE.Vector3(
+      heroi.grupo.position.x-jamesWebb.position.x,0,
+      heroi.grupo.position.z-jamesWebb.position.z);
+    if(afastObs.length()>6.2){
+      afastObs.setLength(6.2);
+      heroi.grupo.position.x=jamesWebb.position.x+afastObs.x;
+      heroi.grupo.position.z=jamesWebb.position.z+afastObs.z;
+    }
+    heroi.grupo.position.y=jamesWebb.position.y+20.8;
+    direcaoHeroi.copy(movimentoObs).normalize();
+  }else if(!veiculoAtual&&comprimento>.08&&corpoPousado&&noChao){
     // caminhando num corpo celeste: movimento no plano tangente à superfície
     frente/=Math.max(1,comprimento);lado/=Math.max(1,comprimento);
     const centroP=corpoPousado.grupo.position;
@@ -1843,7 +1892,12 @@ function quadro(agora){
   }
   const gravidadeEspacial=noEspaco&&!veiculoAtual?
     gravidadeDeCorpo(heroi.grupo.position):null;
-  if(noEspaco&&!veiculoAtual){
+  if(noEspaco&&!veiculoAtual&&noObservadorWebb&&
+     !(temMochila&&(segurandoPulo||teclas.Space||segurandoTurbo))){
+    heroi.grupo.position.y=jamesWebb.position.y+20.8;
+    velocidadeEspacial.set(0,0,0);vy=0;noChao=true;voando=false;
+  }else if(noEspaco&&!veiculoAtual){
+    if(noObservadorWebb)noObservadorWebb=false; // decolou da plataforma
     const turboMochila=segurandoTurbo||teclas.ShiftLeft||teclas.ShiftRight;
     if(temMochila&&(segurandoPulo||teclas.Space||turboMochila)&&combustivel>0){
       const intensidadeGravidade=gravidadeEspacial?
@@ -2368,8 +2422,7 @@ function quadro(agora){
     const vertical=deltaNav.y>18?' · subir ⬆':deltaNav.y<-18?' · descer ⬇':' · na altura ✓';
     painelNav.textContent='🧭 '+destino.nome+' '+seta+' '+distanciaNav+' m'+vertical;
   }
-  galaxias.visible=olhandoPeloWebb||
-    heroi.grupo.position.distanceTo(jamesWebb.position)<220;
+  galaxias.visible=olhandoPeloWebb;
   buracoNegro.rotation.y+=dt*.25;
   discoAcrecao.rotation.z+=dt*.8;discoInterno.rotation.z-=dt*1.4;
   supernova.scale.setScalar(1+Math.sin(performance.now()*.002)*.14);
