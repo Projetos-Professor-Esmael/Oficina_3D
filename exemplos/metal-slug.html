@@ -73,7 +73,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 camera360-minhoca-tempo</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 camera360-minhoca-corrigido</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -1257,10 +1257,11 @@ const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.positi
   {nome:'Estação Espacial Internacional',pos:()=>estacaoEspacial.position},
   {nome:'Sol',pos:()=>sol.position},
   {nome:'Telescópio James Webb',pos:()=>jamesWebb.position.clone().add(new THREE.Vector3(0,24,0))},
-  {nome:'Buraco Negro Sagitário A*',pos:()=>buracoNegro.position.clone().add(new THREE.Vector3(0,120,0))},
-  {nome:'Supernova',pos:()=>supernova.position.clone().add(new THREE.Vector3(0,195,0))},
-  {nome:'Buraco de Minhoca',pos:()=>buracoMinhoca.position.clone().add(new THREE.Vector3(0,15,100))}];
+  {nome:'Buraco Negro Sagitário A*',pos:()=>buracoNegro.position.clone().add(new THREE.Vector3(0,330,0))},
+  {nome:'Supernova',pos:()=>supernova.position.clone().add(new THREE.Vector3(0,390,0))},
+  {nome:'Buraco de Minhoca',pos:()=>buracoMinhoca.position.clone()}];
 let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
+let corEraEspaco=0x02030d,velocidadeTempo=1; // buraco de minhoca: passado/presente/futuro
 let pilotoAutomatico=false;
 function definirPiloto(ligar){
   placarCameraAte=Date.now()+4500;
@@ -1413,7 +1414,7 @@ function quadro(agora){
       corpo.centroOrbita.copy(corpo.planetaMae.grupo.position);
       corpo.alturaOrbita=corpo.planetaMae.grupo.position.y;
     }
-    corpo.anguloOrbita+=corpo.velocidadeOrbita*dt;
+    corpo.anguloOrbita+=corpo.velocidadeOrbita*dt*velocidadeTempo;
     corpo.grupo.position.set(
       corpo.centroOrbita.x+Math.cos(corpo.anguloOrbita)*corpo.raioOrbita,
       corpo.alturaOrbita,
@@ -1622,7 +1623,7 @@ function quadro(agora){
     const noEspacoF=posF.y>130;
     // empuxo ao longo do eixo do foguete: decola para fora da superfície
     // mesmo pousado de lado ou embaixo de um planeta
-    if(noEspacoF&&!corpoPousadoFoguete&&!pilotoAutomatico){
+    if(noEspacoF&&!corpoPousadoFoguete&&!pilotoAutomatico&&(empuxo||segurandoTurbo||teclas.ShiftLeft||teclas.ShiftRight||comprimento>.08)){
       const direcaoMira=new THREE.Vector3();camera.getWorldDirection(direcaoMira);
       const orientacaoMira=new THREE.Quaternion()
         .setFromUnitVectors(new THREE.Vector3(0,1,0),direcaoMira.normalize());
@@ -1876,8 +1877,8 @@ function quadro(agora){
   capacete.visible=noEspaco;
   for(const rotulo of rotulosCelestes)
     rotulo.visible=heroi.grupo.position.y>90||!!(veiculoAtual&&veiculoAtual.foguete);
-  scene.background=new THREE.Color(noEspaco?0x02030d:0x9fd4f2);
-  if(scene.fog){scene.fog.color.set(noEspaco?0x02030d:0x9fd4f2);
+  scene.background=new THREE.Color(noEspaco?corEraEspaco:0x9fd4f2);
+  if(scene.fog){scene.fog.color.set(noEspaco?corEraEspaco:0x9fd4f2);
     scene.fog.near=noEspaco?500:45;scene.fog.far=noEspaco?3200:110;}
   distancia=noEspaco?13:8.5;
   voando=!!(pilotoAutomatico&&temMochila&&!veiculoAtual);
@@ -2344,7 +2345,7 @@ function quadro(agora){
   const alvo=foco.clone().addScaledVector(vetorCima,alturaAlvo);
   if(veiculoAtual&&cameraVeiculo===2){
     const v=veiculoAtual,posV=v.obj.grupo.position;
-    const frenteV=v.foguete?new THREE.Vector3(-Math.sin(yaw),.25,-Math.cos(yaw)):
+    const frenteV=v.foguete?new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(.32-pitch),-Math.cos(yaw)*Math.cos(pitch)):
       new THREE.Vector3(-Math.sin(v.angulo),0,-Math.cos(v.angulo));
     const alturaCabine=v.foguete?17.6:v.nome==='navio'?5.2:1.75;
     camera.position.copy(posV).add(new THREE.Vector3(0,alturaCabine,0))
@@ -2388,12 +2389,20 @@ function quadro(agora){
       camera.position.copy(corpoPousado.grupo.position)
         .addScaledVector(deltaCamera.normalize(),corpoPousado.raio+1.2);
   }
-  camera.up.copy(vetorCima);
+  if(noEspaco&&!corpoPousado){
+    // 360° de verdade: cima da câmera acompanha a esfera, sem virar
+    // de cabeça para baixo ao olhar de cima, de baixo ou na diagonal
+    camera.up.set(-Math.sin(yaw)*Math.sin(pitchCamera),
+      Math.cos(pitchCamera),-Math.cos(yaw)*Math.sin(pitchCamera));
+    camera.lookAt(alvo);
+  }else{
+    camera.up.copy(vetorCima);
     const olharFrente=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     olharFrente.addScaledVector(vetorCima,-olharFrente.dot(vetorCima));
     if(olharFrente.lengthSq()>.01)olharFrente.normalize();
     camera.lookAt(alvo.clone().addScaledVector(olharFrente,2.2)
       .addScaledVector(vetorCima,-.15));
+  }
   }
   anelHeroi.position.copy(heroi.grupo.position).addScaledVector(vetorCima,.08);
   anelHeroi.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),vetorCima);
@@ -2426,7 +2435,7 @@ function quadro(agora){
   }
 
   // ===== EFEITOS COLATERAIS DOS OBJETOS DO ESPAÇO =====
-  anguloHalley+=dt*.012;
+  anguloHalley+=dt*.012*velocidadeTempo;
   cometaHalley.position.set(
     sol.position.x+Math.cos(anguloHalley)*980,
     760+Math.sin(anguloHalley*2)*160,
@@ -2443,6 +2452,7 @@ function quadro(agora){
       veiculoAtual=null;}
     pilotoAutomatico=false;olhandoPeloWebb=false;
     heroi.grupo.position.set(7.5,0,7.5);heroi.grupo.scale.setScalar(1);
+    {const fMorte=veiculos.find(v=>v.foguete);if(fMorte)fMorte.obj.grupo.scale.setScalar(1);}
     heroi.grupo.rotation.set(0,0,0);velocidadeEspacial.set(0,0,0);vy=0;
     corpoPousado=null;noChao=true;
     const placarMorte=document.getElementById('placar');
@@ -2459,6 +2469,9 @@ function quadro(agora){
     if(tempoPerigo[chave]>=limite){morrerNoEspaco(morte);return true;}
     return false;
   }
+  heroi.grupo.scale.setScalar(1);
+  const foguetePerigo=veiculos.find(v=>v.foguete);
+  if(foguetePerigo)foguetePerigo.obj.grupo.scale.setScalar(1);
   const corpoPorNome=nome=>corposCelestes.find(c=>c.nome===nome);
   const mercurio=corpoPorNome('Mercúrio'),jupiter=corpoPorNome('Júpiter'),
     saturno=corpoPorNome('Saturno'),plutao=corpoPorNome('Plutão');
@@ -2469,7 +2482,7 @@ function quadro(agora){
   perigo('buracoNegro',posPerigo.distanceTo(buracoNegro.position)<260,4,
     '🕳️ PERIGO: o buraco negro está te puxando e girando!',
     '🕳️ Você rodou, rodou e se desintegrou no buraco negro!',
-    f=>{heroi.grupo.rotation.y+=dt*14*f;heroi.grupo.scale.setScalar(1-f*.7);});
+    f=>{heroi.grupo.rotation.y+=dt*14*f;heroi.grupo.scale.setScalar(1-f*.7);if(foguetePerigo){foguetePerigo.obj.grupo.rotation.y+=dt*14*f;foguetePerigo.obj.grupo.scale.setScalar(1-f*.7);}});
   perigo('supernova',posPerigo.distanceTo(supernova.position)<320,4,
     '💥 PERIGO: a supernova vai explodir!',
     '💥 Você se desintegrou junto da explosão da supernova!',
@@ -2506,8 +2519,8 @@ function quadro(agora){
       {nome:'PRESENTE',ano:'ano 2026 — tempo atual',cor:0x050914,vel:1},
       {nome:'FUTURO',ano:'ano 3026 — mil anos à frente',cor:0x140a2a,vel:2.6}];
     const era=eras[Math.floor(Math.random()*3)];
+    corEraEspaco=era.cor;velocidadeTempo=era.vel;
     scene.background=new THREE.Color(era.cor);
-    window.__velocidadeTempo=era.vel;
     const placarEra=document.getElementById('placar');
     if(placarEra)placarEra.textContent=
       '🌀 O buraco de minhoca dobrou o tempo para o '+era.nome+': '+era.ano+
