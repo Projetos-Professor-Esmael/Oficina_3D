@@ -49,8 +49,10 @@
   #navegacao{top:calc(64px + env(safe-area-inset-top));font-size:12px}
  }
 
+ #zoomMais,#zoomMenos{display:none!important}
  body.observador #hud,body.observador #analogico,body.observador #navegacao,
- body.observador #listaRotas{display:none!important}
+ body.observador #listaRotas,body.observador #agua,
+ body.observador .barraVida{display:none!important}
  body.observador #botoes button{display:none!important}
  body.observador #botoes #telescopio,body.observador #botoes #zoomMais,
  body.observador #botoes #zoomMenos{display:block!important}
@@ -79,7 +81,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 anel-transparente</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span style="opacity:.75;font-size:11px">v22/12 observador-360-corrigido</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -913,8 +915,16 @@ addEventListener('pointerup',e=>{if(e.pointerId===dedoCamera)dedoCamera=null;});
 addEventListener('pointercancel',e=>{if(e.pointerId===dedoCamera)dedoCamera=null;});
 addEventListener('pointermove',e=>{
   if(e.pointerId!==dedoCamera)return;
-  yaw-=(e.clientX-ultimoX)*.006;
-  pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-ultimoY)*.005));
+  if(olhandoPeloWebb){
+    // telescópio 360°: sem trava de pitch (volta completa, olha p/ baixo
+    // e p/ cima), arrastar p/ cima olha p/ cima; zoom alto = giro fino
+    const sensibilidade=.006/Math.max(1,zoomWebb*.3);
+    yaw-=(e.clientX-ultimoX)*sensibilidade;
+    pitch-=(e.clientY-ultimoY)*sensibilidade*.85;
+  }else{
+    yaw-=(e.clientX-ultimoX)*.006;
+    pitch=Math.max(-1.5,Math.min(1.5,pitch+(e.clientY-ultimoY)*.005));
+  }
   ultimoX=e.clientX;ultimoY=e.clientY;
 });
 addEventListener('wheel',e=>{distancia=Math.max(4,Math.min(15,distancia+e.deltaY*.01));});
@@ -1021,7 +1031,7 @@ function entrarOuSair(){
     mochilaCostas.visible=true;atualizarStatus();return;
   }
   if(maisPerto&&menor<maisPerto.raio+1.6){
-    noObservadorWebb=false;olhandoPeloWebb=false;
+    noObservadorWebb=false;definirOlhandoWebb(false);
     document.getElementById('telescopio').style.background='';
     veiculoAtual=maisPerto;
     heroi.grupo.visible=veiculoAtual.nome==='moto'||!!veiculoAtual.montado;
@@ -1244,8 +1254,9 @@ imagensWebb.forEach(([arquivo,titulo],i)=>{
     const fundo=new THREE.Sprite(new THREE.SpriteMaterial({
       map:textura,transparent:true,opacity:.92,fog:false,depthWrite:false}));
     fundo.scale.set(1500,1500,1);
-    fundo.position.set(Math.cos(angulo)*3200,300+Math.sin(angulo*2)*500,
-      Math.sin(angulo)*3200);
+    fundo.position.set(jamesWebb.position.x+Math.cos(angulo)*3200,
+      jamesWebb.position.y+300+Math.sin(angulo*2)*500,
+      jamesWebb.position.z+Math.sin(angulo)*3200);
     grupoGalaxiasNomeadas.add(fundo);
   };
   imagem.src=arquivo;
@@ -1280,6 +1291,12 @@ grupoGalaxiasNomeadas.visible=false;scene.add(grupoGalaxiasNomeadas);
 let zoomWebb=1;
 
 let olhandoPeloWebb=false,noObservadorWebb=false;
+function definirOlhandoWebb(valor){
+  olhandoPeloWebb=valor;
+  document.body.classList.toggle('observador',valor);
+  jamesWebb.visible=!valor; // estrutura e rótulo não tapam a luneta
+  heroi.grupo.visible=!valor&&!veiculoAtual;
+}
 // buraco negro Sagitário A* com disco de acreção
 const buracoNegro=new THREE.Group();buracoNegro.position.set(-2100,2100,-2400);
 buracoNegro.add(new THREE.Mesh(new THREE.SphereGeometry(46,32,24),
@@ -1359,7 +1376,7 @@ let corEraEspaco=0x02030d,velocidadeTempo=1; // buraco de minhoca: passado/prese
 let pilotoAutomatico=false;
 function definirPiloto(ligar){
   placarCameraAte=Date.now()+4500;
-  if(ligar)noObservadorWebb=false;
+  if(ligar){noObservadorWebb=false;definirOlhandoWebb(false);}
   const placarPiloto=document.getElementById('placar');
   if(ligar){
     const destinoPiloto=destinosNav[indiceNav];
@@ -1395,18 +1412,17 @@ document.getElementById('telescopio').onclick=()=>{
     return;
   }
   placarCameraAte=Date.now()+4500;
-  olhandoPeloWebb=!olhandoPeloWebb;
-  document.body.classList.toggle('observador',olhandoPeloWebb);
-  if(olhandoPeloWebb){
+  const entrarObservador=!olhandoPeloWebb;
+  if(entrarObservador){
     // astronauta em cima do James Webb, em pé na plataforma do observador
     if(veiculoAtual&&veiculoAtual.foguete){
       veiculoAtual.velocidade=0;veiculoAtual=null;}
-    noObservadorWebb=true;noChao=true;vy=0;
+    noObservadorWebb=true;noChao=true;vy=0;zoomWebb=1;
     velocidadeEspacial.set(0,0,0);
-    heroi.grupo.visible=true;
     heroi.grupo.position.copy(jamesWebb.position)
       .add(new THREE.Vector3(2,20.8,2));
   }
+  definirOlhandoWebb(entrarObservador);
   document.getElementById('telescopio').style.background=
     olhandoPeloWebb?'rgba(55,214,122,.85)':'';
   if(placarWebb)placarWebb.textContent=olhandoPeloWebb?
@@ -2538,8 +2554,8 @@ function quadro(agora){
   anelHeroi.position.copy(heroi.grupo.position).addScaledVector(vetorCima,.08);
   anelHeroi.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),vetorCima);
   anelHeroi.scale.setScalar(1+Math.sin(performance.now()*.006)*.08);
-  anelHeroi.visible=!veiculoAtual;
-  if(!veiculoAtual)heroi.grupo.visible=true;
+  anelHeroi.visible=!veiculoAtual&&!olhandoPeloWebb;
+  if(!veiculoAtual&&!olhandoPeloWebb)heroi.grupo.visible=true;
   if(camera.position.y<heroi.grupo.position.y+.7&&heroi.grupo.position.y<130&&
      !(veiculoAtual&&cameraVeiculo===2)){
     camera.position.y=heroi.grupo.position.y+.7;
@@ -2581,7 +2597,7 @@ function quadro(agora){
     vida=100;atualizarStatus();
     if(veiculoAtual){veiculoAtual.velocidadeVetor&&veiculoAtual.velocidadeVetor.set(0,0,0);
       veiculoAtual=null;}
-    pilotoAutomatico=false;olhandoPeloWebb=false;
+    pilotoAutomatico=false;definirOlhandoWebb(false);
     heroi.grupo.position.set(7.5,0,7.5);heroi.grupo.scale.setScalar(1);
     {const fMorte=veiculos.find(v=>v.foguete);if(fMorte)fMorte.obj.grupo.scale.setScalar(1);}
     heroi.grupo.rotation.set(0,0,0);velocidadeEspacial.set(0,0,0);vy=0;
@@ -2678,7 +2694,8 @@ function quadro(agora){
   buracoMinhoca.rotation.z+=dt*.9;buracoMinhoca.rotation.y+=dt*.35;
   jamesWebb.rotation.y+=dt*.03;
   if(olhandoPeloWebb){
-    camera.up.set(0,1,0);
+    camera.up.set(Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),
+      Math.cos(yaw)*Math.sin(pitch));
     camera.position.copy(jamesWebb.position).add(new THREE.Vector3(0,26,0));
     camera.lookAt(camera.position.clone().add(new THREE.Vector3(
       -Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))));
