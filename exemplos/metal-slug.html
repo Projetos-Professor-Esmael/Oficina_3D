@@ -691,10 +691,11 @@ let corpoPousado=null,corpoPousadoFoguete=null;
 // cabos de fixação: prendem o foguete pousado ao chão do planeta
 const cabosFixacao=[];
 for(let i=0;i<4;i++){
-  const geometriaCabo=new THREE.BufferGeometry()
-    .setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
-  const cabo=new THREE.Line(geometriaCabo,
-    new THREE.LineBasicMaterial({color:0xffd93c}));
+  const cabo=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,8),
+    new THREE.MeshBasicMaterial({color:0xffd93c}));
+  const travaCabo=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),
+    new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.4}));
+  travaCabo.visible=false;scene.add(travaCabo);cabo.userData.trava=travaCabo;
   cabo.visible=false;cabo.frustumCulled=false;scene.add(cabo);
   cabosFixacao.push(cabo);
 }
@@ -1723,7 +1724,7 @@ function quadro(agora){
     const mostrarCabos=!!(corpoPousadoFoguete&&veiculoFoguete);
     cabosFixacao.forEach((cabo,i)=>{
       cabo.visible=mostrarCabos;
-      if(!mostrarCabos)return;
+      if(!mostrarCabos){cabo.userData.trava.visible=false;return;}
       const posFoguete=veiculoFoguete.obj.grupo.position;
       const normalCabo=posFoguete.clone()
         .sub(corpoPousadoFoguete.grupo.position).normalize();
@@ -1742,7 +1743,14 @@ function quadro(agora){
         .multiplyScalar(corpoPousadoFoguete.raio)
         .add(corpoPousadoFoguete.grupo.position);
       const topoCabo=posFoguete.clone().addScaledVector(normalCabo,2.2);
-      cabo.geometry.setFromPoints([topoCabo,ancora]);
+      const meioCabo=topoCabo.clone().add(ancora).multiplyScalar(.5);
+      const direcaoCabo=ancora.clone().sub(topoCabo);
+      cabo.position.copy(meioCabo);
+      cabo.scale.set(1,direcaoCabo.length(),1);
+      cabo.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+        direcaoCabo.normalize());
+      cabo.userData.trava.visible=true;
+      cabo.userData.trava.position.copy(ancora);
     });
   }
   corpoPousado=noChao?corpoAtual:null;
