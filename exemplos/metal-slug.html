@@ -78,7 +78,7 @@
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
  Arraste no lado direito da tela: girar a câmera ao redor<br>
- 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>⬇️ Descer no espaço: toque 🧎 e o propulsor principal inverte, empurrando para baixo; toque de novo para parar de descer<br>🤖 Piloto automático: escolha o destino no 🧭 e toque 🤖 — mochila ou foguete voam, freiam e aterrissam sozinhos; o foguete abre as pernas de pouso. Explore, entre de novo, escolha Terra · San Andreas e 🤖 para voltar<br>
+ 🔫 segure para atirar andando · ⬆️ pular andando · 💣 granada · 🚪 veículo<br>Um dedo no analógico, outro nos botões e outro girando a câmera: tudo junto<br>🚀 Mochila a jato flutuando no parque central: encoste para pegar, segure ⬆️ para voar<br>Objetos são sólidos: não atravessa, mas pula e fica sobre eles<br>🚀 1000% = 10 min de voo · Saia da atmosfera: capacete automático, Lua e planetas pousáveis<br>📷 3 câmeras no veículo: perto, longe e cabine · Base SpaceX no deserto: foguete pilotável, segure ⬆️ para lançar<br>🧭 Navegação espacial troca o destino, até Plutão · Planetas em órbita do Sol, com nome sobre cada um<br>🛰️ No espaço: propulsores diagonais no analógico, 🧎 reverso/freio, pouso em pé em relação à superfície e câmera se ajusta ao local<br>⚡ Impulso turbo de emergência: segure para 100x a gravidade do planeta e escapar de Júpiter (gasta combustível rápido)<br>🚶 Sobre um planeta você anda normalmente, sem mochila, contornando ele todo · 🔄 gira a tela para horizontal<br>☄️ Cometas, tempestade solar e de meteoros · 🛰️ Estação Espacial Internacional em órbita · ☀️ Perto do Sol queima e explode<br>🎯 No espaço o foguete aponta a ponta para a mira e voa nessa direção, com propulsores diagonais acesos<br>⬇️ Descer no espaço: toque 🧎 e o propulsor principal inverte, empurrando para baixo; toque de novo para parar de descer<br>🤖 Piloto automático: escolha o destino no 🧭 e toque 🤖 — mochila ou foguete voam, freiam e aterrissam sozinhos; o foguete abre as pernas de pouso. Explore, entre de novo, escolha Terra · San Andreas e 🤖 para voltar<br>🚪 A pé e parado, a porta larga a mochila a jato onde você está; volte perto dela e aperte 🚪 para pegar de novo<br>
  🧎 agacha · 🗡️ faca · Resgate os prisioneiros · Cidade de 100 quarteirões, deserto, floresta, mar e ilha<br>🚤 Barcos, navio, lancha, jet-ski e prancha na praia · No mar, 🧎 mergulha<br>
  <span class="teclado">⌨️ Computador: WASD, Shift, Espaço, F, G, E, C, V</span><br>
  </div>
@@ -286,7 +286,7 @@ for(const lado of[-1,1]){
   chama.position.set(lado*.42,-1.25,0);chama.rotation.x=Math.PI;chama.visible=false;
   mochilaCostas.add(chama);chamas.push(chama);
 }
-let temMochila=false,combustivel=1000,voando=false;
+let temMochila=false,combustivel=1000,voando=false,mochilaLargada=false;
 const velocidadeEspacial=new THREE.Vector3();
 function gravidadeDeCorpo(posicao){
   let maisPerto=null,menor=Infinity;
@@ -918,6 +918,24 @@ function entrarOuSair(){
   if(maisPerto&&menor<maisPerto.raio+1.6){
     veiculoAtual=maisPerto;
     heroi.grupo.visible=veiculoAtual.nome==='moto'||!!veiculoAtual.montado;
+    return;
+  }
+  // 🚪 também larga e pega a mochila a jato onde parou
+  if(mochilaLargada&&heroi.grupo.position.distanceTo(mochilaParque.position)<3.2){
+    temMochila=true;mochilaLargada=false;
+    mochilaParque.visible=false;anelMochila.visible=false;
+    mochilaCostas.visible=true;atualizarStatus();return;
+  }
+  if(temMochila&&noChao){
+    temMochila=false;mochilaLargada=true;voando=false;
+    mochilaCostas.visible=false;
+    mochilaParque.position.copy(heroi.grupo.position)
+      .addScaledVector(vetorCima,1.1);
+    mochilaParque.quaternion.copy(heroi.grupo.quaternion);
+    mochilaParque.visible=true;
+    anelMochila.position.copy(mochilaParque.position)
+      .addScaledVector(vetorCima,-.75);
+    anelMochila.visible=true;atualizarStatus();
   }
 }
 document.getElementById('entrar').onclick=entrarOuSair;
@@ -1506,7 +1524,7 @@ function quadro(agora){
   }
   if(!veiculoAtual)resolverColisoes();
   // pegar a mochila a jato no parque
-  if(!temMochila){
+  if(!temMochila&&!mochilaLargada){
     mochilaParque.rotation.y+=dt*1.8;
     mochilaParque.position.y=2.1+Math.sin(agora*.0026)*.28;
     anelMochila.position.y=mochilaParque.position.y-.75;
@@ -1642,6 +1660,8 @@ function quadro(agora){
     // dentro da atmosfera da Terra o cima é sempre o céu:
     // nunca herda o cima invertido de um pouso embaixo de planeta
     vetorCima.set(0,1,0);
+  }else if(corpoPousado){
+    vetorCima.copy(normalPouso).normalize();
   }else vetorCima.lerp(cimaDesejada,Math.min(1,dt*2.4)).normalize();
   if(!veiculoAtual){
     // base completa: Y = cima local, Z = direção encarada projetada na
