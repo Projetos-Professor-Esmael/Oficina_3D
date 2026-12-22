@@ -866,6 +866,7 @@ function atirar(){
 }
 document.getElementById('atirar').onclick=atirar;
 function entrarOuSair(){
+  if(pilotoAutomatico)definirPiloto(false);
   if(veiculoAtual){
     veiculoAtual.velocidade=0;
     heroi.grupo.visible=true;
@@ -987,16 +988,36 @@ const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.positi
   {nome:'Sol',pos:()=>sol.position}];
 let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
 let pilotoAutomatico=false;
-document.getElementById('piloto').onclick=()=>{
-  pilotoAutomatico=!pilotoAutomatico;
+function definirPiloto(ligar){
+  const placarPiloto=document.getElementById('placar');
+  if(ligar){
+    const destinoPiloto=destinosNav[indiceNav];
+    if(destinoPiloto.nome==='Sol'){
+      pilotoAutomatico=false;
+      document.getElementById('piloto').style.background='';
+      if(placarPiloto)placarPiloto.textContent=
+        '☀️ Piloto automático recusa o Sol: aproximar queima. Escolha outro destino no 🧭';
+      return;
+    }
+    const noFoguetePiloto=veiculoAtual&&veiculoAtual.foguete;
+    if(!noFoguetePiloto&&(veiculoAtual||!temMochila)){
+      pilotoAutomatico=false;
+      document.getElementById('piloto').style.background='';
+      if(placarPiloto)placarPiloto.textContent=
+        '🤖 Piloto automático: entre no foguete ou pegue a mochila a jato primeiro';
+      return;
+    }
+  }
+  pilotoAutomatico=ligar;
   document.getElementById('piloto').style.background=
     pilotoAutomatico?'rgba(55,214,122,.85)':'';
-  const placarPiloto=document.getElementById('placar');
   if(placarPiloto)placarPiloto.textContent=pilotoAutomatico?
     '🤖 Piloto automático: '+destinosNav[indiceNav].nome:'🤖 Piloto automático desligado';
-};
+}
+document.getElementById('piloto').onclick=()=>definirPiloto(!pilotoAutomatico);
 document.getElementById('navegar').onclick=()=>{
   indiceNav=(indiceNav+1)%destinosNav.length;
+  if(pilotoAutomatico)definirPiloto(true); // retarget avisa e revalida (ex.: Sol)
 };
 document.querySelectorAll('#botoes button,#recolher').forEach(botao=>{
   // Um toque gera pointerdown e depois click: a ação roda uma vez só,
@@ -1103,14 +1124,22 @@ function quadro(agora){
       const normalAlvo=posicaoAtual.clone().sub(alvo);
       if(normalAlvo.lengthSq()<.01)normalAlvo.set(0,1,0);
       normalAlvo.normalize();
-      alvo.addScaledVector(normalAlvo,corpoDestino.raio+(noFoguete?5.2:.4));
+      alvo.addScaledVector(normalAlvo,corpoDestino.raio+(noFoguete?1.1:0));
     }else if(destino.nome.startsWith('Estação')){
       alvo.y+=4;
+    }else if(destino.nome.startsWith('Terra')){
+      alvo.y=noFoguete?1.1:0;
     }
     const diferenca=alvo.clone().sub(posicaoAtual);
     const distanciaAlvo=diferenca.length();
     const velocidadeDesejada=diferenca.normalize()
-      .multiplyScalar(Math.min(190,4+distanciaAlvo*.55));
+      .multiplyScalar(Math.min(190,2+distanciaAlvo*.55));
+    // desvio do Sol: a rota reta não pode passar queimando
+    const distanciaDoSol=posicaoAtual.distanceTo(sol.position);
+    if(distanciaDoSol<320)
+      velocidadeDesejada.addScaledVector(
+        posicaoAtual.clone().sub(sol.position).normalize(),
+        (320-distanciaDoSol)*1.4);
     if(noFoguete){
       corpoPousadoFoguete=null;
       veiculoAtual.velocidadeVetor.lerp(velocidadeDesejada,Math.min(1,dt*1.8));
@@ -1128,16 +1157,41 @@ function quadro(agora){
       velocidadeEspacial.lerp(velocidadeDesejada,Math.min(1,dt*1.8));
       propulsoresLaterais.forEach(c=>c.visible=true);
     }
-    if(distanciaAlvo<5){
-      pilotoAutomatico=false;
-      document.getElementById('piloto').style.background='';
+    if(distanciaAlvo<2){
+      definirPiloto(false);
       if(noFoguete){
         veiculoAtual.velocidadeVetor.set(0,0,0);
-        if(corpoDestino)corpoPousadoFoguete=corpoDestino;
-        pernasPouso.forEach(perna=>perna.visible=true);
+        if(corpoDestino){
+          const normalPousoF=posicaoAtual.clone()
+            .sub(corpoDestino.grupo.position).normalize();
+          posicaoAtual.copy(corpoDestino.grupo.position)
+            .addScaledVector(normalPousoF,corpoDestino.raio+1.1);
+          veiculoAtual.obj.grupo.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0,1,0),normalPousoF);
+          corpoPousadoFoguete=corpoDestino;
+          pernasPouso.forEach(perna=>perna.visible=true);
+        }else if(destino.nome.startsWith('Terra')){
+          posicaoAtual.set(7.5,1.1,7.5);
+          veiculoAtual.obj.grupo.quaternion.identity();
+          corpoPousadoFoguete=null;
+          pernasPouso.forEach(perna=>perna.visible=true);
+        }else{
+          pernasPouso.forEach(perna=>perna.visible=false);
+        }
+        chamaFoguete.visible=false;
+        propulsoresFoguete.forEach(c=>c.visible=false);
       }else{
-        velocidadeEspacial.set(0,0,0);
-        if(corpoDestino)corpoPousado=corpoDestino;
+        velocidadeEspacial.set(0,0,0);vy=0;
+        if(corpoDestino){
+          const normalPousoH=posicaoAtual.clone()
+            .sub(corpoDestino.grupo.position).normalize();
+          posicaoAtual.copy(corpoDestino.grupo.position)
+            .addScaledVector(normalPousoH,corpoDestino.raio);
+          corpoPousado=corpoDestino;normalPouso.copy(normalPousoH);
+          noChao=true;agachado=false;
+        }else if(destino.nome.startsWith('Terra')){
+          posicaoAtual.set(7.5,0,7.5);noChao=true;agachado=false;
+        }
       }
       const placarChegada=document.getElementById('placar');
       if(placarChegada)placarChegada.textContent=
@@ -1209,6 +1263,7 @@ function quadro(agora){
       vida=100;moedas=Math.max(0,moedas-10);
       heroi.grupo.position.set(7.5,0,7.5);
       velocidadeEspacial.set(0,0,0);veiculoAtual=null;
+      if(pilotoAutomatico)definirPiloto(false);
       heroi.grupo.visible=true;atualizarStatus();
     }
   }
@@ -1221,7 +1276,7 @@ function quadro(agora){
     const noEspacoF=posF.y>130;
     // empuxo ao longo do eixo do foguete: decola para fora da superfície
     // mesmo pousado de lado ou embaixo de um planeta
-    if(noEspacoF&&!corpoPousadoFoguete){
+    if(noEspacoF&&!corpoPousadoFoguete&&!pilotoAutomatico){
       const direcaoMira=new THREE.Vector3();camera.getWorldDirection(direcaoMira);
       const orientacaoMira=new THREE.Quaternion()
         .setFromUnitVectors(new THREE.Vector3(0,1,0),direcaoMira.normalize());
@@ -1239,7 +1294,7 @@ function quadro(agora){
         (turboFoguete?aceleracaoTurbo:
           30+Math.min(80,Math.max(0,posF.y)*.08))*dt);
     }
-    if(noEspacoF&&comprimento>.08){
+    if(noEspacoF&&comprimento>.08&&!pilotoAutomatico){
       // propulsores diagonais: analógico empurra na direção da câmera
       const direcaoCamF=new THREE.Vector3();camera.getWorldDirection(direcaoCamF);
       const ladoCamF=new THREE.Vector3().crossVectors(direcaoCamF,camera.up).normalize();
@@ -1250,18 +1305,18 @@ function quadro(agora){
       v.velocidadeVetor.x+=(Math.cos(yaw)*lado-Math.sin(yaw)*frente)*impulsoHorizontal*dt;
       v.velocidadeVetor.z+=(-Math.sin(yaw)*lado-Math.cos(yaw)*frente)*impulsoHorizontal*dt;
     }
-    if(agachado&&noEspacoF){
+    if(agachado&&noEspacoF&&!pilotoAutomatico){
       // descida do foguete: propulsor principal invertido, empurra
       // ao contrário da ponta, para baixo em relação à mira
       v.velocidadeVetor.addScaledVector(cimaFoguete,-58*dt);
       propulsoresFoguete.forEach(c=>c.visible=true);
     }else if(agachado)v.velocidadeVetor.multiplyScalar(Math.pow(.18,dt));
-    const gravidadeCorpo=gravidadeDeCorpo(posF.clone());
+    const gravidadeCorpo=pilotoAutomatico?null:gravidadeDeCorpo(posF.clone());
     if(gravidadeCorpo)v.velocidadeVetor.addScaledVector(gravidadeCorpo.aceleracao,dt);
-    else if(!noEspacoF)v.velocidadeVetor.y-=9.5*dt;
+    else if(!noEspacoF&&!pilotoAutomatico)v.velocidadeVetor.y-=9.5*dt;
     // sem impulso e longe de planeta: inércia pura, velocidade constante
     if(!noEspacoF)v.velocidadeVetor.x*=Math.pow(.55,dt),v.velocidadeVetor.z*=Math.pow(.55,dt);
-    v.velocidadeVetor.clampLength(0,segurandoTurbo?520:150);
+    v.velocidadeVetor.clampLength(0,segurandoTurbo?520:pilotoAutomatico?200:150);
     posF.addScaledVector(v.velocidadeVetor,dt);
     v.vyFoguete=v.velocidadeVetor.y;
     let soloF=alturaTerreno(posF.x,posF.z);
@@ -1289,16 +1344,18 @@ function quadro(agora){
     }
     posF.x=Math.max(-2600,Math.min(2600,posF.x));
     posF.z=Math.max(-2600,Math.min(2600,posF.z));
-    if(!corpoPousadoFoguete&&!noEspacoF){
+    if(!corpoPousadoFoguete&&!noEspacoF&&!pilotoAutomatico){
       v.obj.grupo.rotation.z=-lado*.22;
       v.obj.grupo.rotation.x=frente*.16;
     }
-    const descendoFoguete=agachado&&noEspacoF&&!corpoPousadoFoguete;
-    chamaFoguete.visible=empuxo>0||segurandoTurbo||descendoFoguete;
+    const descendoFoguete=agachado&&noEspacoF&&!corpoPousadoFoguete&&!pilotoAutomatico;
+    chamaFoguete.visible=empuxo>0||segurandoTurbo||descendoFoguete||pilotoAutomatico;
+    if(empuxo&&!pilotoAutomatico)pernasPouso.forEach(perna=>perna.visible=false);
     chamaFoguete.position.y=descendoFoguete?27.5:-1.6;
     chamaFoguete.rotation.x=descendoFoguete?0:Math.PI;
     propulsoresFoguete.forEach(c=>c.visible=
-      noEspacoF&&(comprimento>.08||descendoFoguete)&&!corpoPousadoFoguete);
+      (noEspacoF&&(comprimento>.08||descendoFoguete)&&!corpoPousadoFoguete)||
+      pilotoAutomatico);
     if(empuxo||segurandoTurbo)
       chamaFoguete.scale.set(segurandoTurbo?2.2:1,
         (segurandoTurbo?3.2:1)+Math.sin(agora*.05)*.3,segurandoTurbo?2.2:1);
@@ -1458,7 +1515,16 @@ function quadro(agora){
   if(scene.fog){scene.fog.color.set(noEspaco?0x02030d:0x9fd4f2);
     scene.fog.near=noEspaco?500:45;scene.fog.far=noEspaco?3200:110;}
   distancia=noEspaco?13:8.5;
-  voando=false;
+  voando=!!(pilotoAutomatico&&temMochila&&!veiculoAtual);
+  if(voando){
+    combustivel=Math.max(0,combustivel-dt*(1000/600));
+    if(combustivel<=0){
+      definirPiloto(false);
+      const placarSemCombustivel=document.getElementById('placar');
+      if(placarSemCombustivel)placarSemCombustivel.textContent=
+        '🤖 Piloto automático desligado: mochila sem combustível';
+    }
+  }
   const gravidadeEspacial=noEspaco&&!veiculoAtual?
     gravidadeDeCorpo(heroi.grupo.position):null;
   if(noEspaco&&!veiculoAtual){
@@ -1482,7 +1548,7 @@ function quadro(agora){
       voando=true;
       combustivel=Math.max(0,combustivel-dt*(1000/900));
     }
-    if(!(temMochila&&comprimento>.08&&!(corpoPousado&&noChao)))
+    if(!(temMochila&&comprimento>.08&&!(corpoPousado&&noChao))&&!pilotoAutomatico)
       propulsoresLaterais.forEach(c=>c.visible=false);
     if(agachado&&temMochila&&combustivel>0){
       // descida: propulsor principal invertido empurrando para baixo,
@@ -1491,9 +1557,9 @@ function quadro(agora){
       voando=true;
       combustivel=Math.max(0,combustivel-dt*(1000/600));
     }
-    if(gravidadeEspacial)
+    if(gravidadeEspacial&&!pilotoAutomatico)
       velocidadeEspacial.addScaledVector(gravidadeEspacial.aceleracao,dt);
-    velocidadeEspacial.clampLength(0,segurandoTurbo?520:120);
+    velocidadeEspacial.clampLength(0,segurandoTurbo?520:pilotoAutomatico?200:120);
     heroi.grupo.position.addScaledVector(velocidadeEspacial,dt);
     vy=velocidadeEspacial.y;
     corpoAtual=null;let pousouEsferico=false;
@@ -1582,6 +1648,11 @@ function quadro(agora){
     vy=0;
   }else if(noEspaco&&!veiculoAtual){
     // inércia espacial já aplicada acima
+  }else if(pilotoAutomatico&&temMochila&&!veiculoAtual){
+    // decolagem da mochila no piloto: abaixo da atmosfera quem integra
+    // a velocidade espacial é aqui, sem a gravidade puxando de volta
+    heroi.grupo.position.addScaledVector(velocidadeEspacial,dt);
+    vy=velocidadeEspacial.y;noChao=false;
   }else if(!noChao||vy!==0||heroi.grupo.position.y>soloAtual+.02){
     if(!voando)vy-=gravidadeAtual*dt;
     heroi.grupo.position.y+=vy*dt;
