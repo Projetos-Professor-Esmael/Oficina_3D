@@ -663,8 +663,27 @@ const meteoros=[];
 let proximaTempestade=performance.now()+45000;
 let tempestadeSolarAte=0;
 const anelHeroi=new THREE.Mesh(new THREE.TorusGeometry(.85,.09,10,32),
-  new THREE.MeshBasicMaterial({color:0xffd93c}));
-anelHeroi.rotation.x=Math.PI/2;scene.add(anelHeroi);
+  new THREE.MeshBasicMaterial({color:0xffd93c,transparent:true,opacity:.95,
+    depthTest:false}));
+anelHeroi.rotation.x=Math.PI/2;anelHeroi.renderOrder=15;scene.add(anelHeroi);
+// câmera não entra em prédio/árvore/objeto sólido: encurta o caminho
+// do alvo até a câmera no primeiro sólido que ela atravessaria
+function limitarCameraAosSolidos(origem,destino){
+  const direcao=destino.clone().sub(origem);
+  const total=direcao.length();
+  if(total<1.4)return destino;
+  direcao.normalize();
+  for(let d=1.4;d<=total;d+=.35){
+    const ponto=origem.clone().addScaledVector(direcao,d);
+    for(const solido of solidos){
+      if(Math.abs(ponto.x-solido.x)<solido.ml+.35&&
+         Math.abs(ponto.z-solido.z)<solido.mp+.35&&
+         ponto.y<solido.topo+.25)
+        return origem.clone().addScaledVector(direcao,Math.max(1.4,d-.7));
+    }
+  }
+  return destino;
+}
 let corpoPousado=null,corpoPousadoFoguete=null;
 const vetorCima=new THREE.Vector3(0,1,0);
 const normalPouso=new THREE.Vector3(0,1,0); // 'cima' do local de pouso
@@ -1241,13 +1260,17 @@ function quadro(agora){
       if(placarMeteoro)placarMeteoro.textContent='☄️ Tempestade de meteoros!';
     }
   }
+  // luz forte do Sol só no espaço: na cidade as duas luzes dele ficam
+  // fracas (inclusive na tempestade solar), senão o chão lava de branco
+  const fatorLuzSol=heroi.grupo.position.y>130?1:.16;
   if(agora<tempestadeSolarAte){
     coroa.scale.setScalar(1.25+Math.sin(agora*.01)*.16);
-    luzSolForte.intensity=4.2;
+    luzSolForte.intensity=4.2*fatorLuzSol;
     if(heroi.grupo.position.y>130&&Math.random()<dt*.25){
       vida-=3;atualizarStatus();
     }
-  }else{coroa.scale.setScalar(1);luzSolForte.intensity=heroi.grupo.position.y>130?2.6:.55;}
+  }else{coroa.scale.setScalar(1);luzSolForte.intensity=2.6*fatorLuzSol;}
+  luzSol.intensity=1.5*fatorLuzSol;
   for(let i=meteoros.length-1;i>=0;i--){
     const meteoro=meteoros[i];
     meteoro.m.position.addScaledVector(meteoro.v,dt);
@@ -1944,7 +1967,12 @@ function quadro(agora){
       .add(new THREE.Vector3(0,-.6,0)));
   }else{
     const distanciaCamera=!veiculoAtual?distancia:veiculoAtual.foguete?(cameraVeiculo===1?36:20):(cameraVeiculo===1?15.5:7.2);
-    const pitchCamera=veiculoAtual?(cameraVeiculo===1?.46:.3):pitch;
+    // na cidade o pitch para antes de a câmera entrar no chão (no espaço
+    // continua 360°); voando alto, volta a poder olhar de baixo
+    const pitchMinimo=-Math.asin(Math.min(1,Math.max(0,
+      (alvo.y-soloAtual-1)/distanciaCamera)));
+    const pitchCamera=veiculoAtual?(cameraVeiculo===1?.46:.3):
+      (noEspaco?pitch:Math.max(pitch,pitchMinimo));
     const destinoCamera=new THREE.Vector3(
       alvo.x+Math.sin(yaw)*Math.cos(pitchCamera)*distanciaCamera,
       alvo.y+Math.sin(pitchCamera)*distanciaCamera,
@@ -1959,17 +1987,27 @@ function quadro(agora){
         .addScaledVector(horizontal,Math.cos(pitchCamera)*distanciaCamera)
         .addScaledVector(vetorCima,Math.sin(pitchCamera)*distanciaCamera+1.6);
     }
+    if(heroi.grupo.position.y<130)
+      destinoCamera.copy(limitarCameraAosSolidos(alvo,destinoCamera));
     camera.position.lerp(destinoCamera,Math.min(1,dt*7));
+    if(heroi.grupo.position.y<130)
+      camera.position.copy(limitarCameraAosSolidos(alvo,camera.position));
     camera.up.copy(vetorCima);
     camera.lookAt(alvo.clone().add(new THREE.Vector3(-Math.sin(yaw)*2.2,0,-Math.cos(yaw)*2.2))
       .addScaledVector(vetorCima,-.15));
   }
   anelHeroi.position.copy(heroi.grupo.position).addScaledVector(vetorCima,.08);
   anelHeroi.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),vetorCima);
+  anelHeroi.scale.setScalar(1+Math.sin(performance.now()*.006)*.08);
   anelHeroi.visible=!veiculoAtual;
   if(!veiculoAtual)heroi.grupo.visible=true;
-  if(camera.position.y<heroi.grupo.position.y+.7&&heroi.grupo.position.y<130)
+  if(camera.position.y<heroi.grupo.position.y+.7&&heroi.grupo.position.y<130&&
+     !(veiculoAtual&&cameraVeiculo===2)){
     camera.position.y=heroi.grupo.position.y+.7;
+    camera.up.copy(vetorCima);
+    camera.lookAt(alvo.clone().add(new THREE.Vector3(-Math.sin(yaw)*2.2,0,-Math.cos(yaw)*2.2))
+      .addScaledVector(vetorCima,-.15));
+  }
   ceuEstrelas.position.copy(camera.position);
   // painel de navegação espacial
   const painelNav=document.getElementById('navegacao');
