@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 31</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 32</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 31 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 32 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -108,7 +108,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 31 · 22/12/2026';
+const VERSAO_JOGO='Versão 32 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1470,6 +1470,67 @@ vulcao.add(parteDino(new THREE.ConeGeometry(26,30,18),0x5d4a3a,0,15,0));
 vulcao.add(parteDino(new THREE.CylinderGeometry(5,7,3,14),0xff5722,0,30.5,0));
 vulcao.position.set(-105,0,-95);grupoPassado.add(vulcao);
 
+
+// ===== TERRA DO FUTURO: cidade de 3026 =====
+const grupoFuturo=new THREE.Group();grupoFuturo.visible=false;scene.add(grupoFuturo);
+const navesFuturo=[];
+function torreFutura(x,z,altura){
+  const g=new THREE.Group();
+  const corpo=new THREE.Mesh(new THREE.CylinderGeometry(1.1,3.4,altura,10),
+    new THREE.MeshStandardMaterial({color:0xdfe9f2,roughness:.25,metalness:.55}));
+  corpo.position.y=altura/2;corpo.rotation.y=.5;g.add(corpo);
+  const espiral=new THREE.Mesh(new THREE.TorusGeometry(2.3,.22,8,28),
+    new THREE.MeshBasicMaterial({color:0x53e9ff}));
+  espiral.rotation.x=Math.PI/2.25;espiral.position.y=altura*.62;g.add(espiral);
+  const ponta=new THREE.Mesh(new THREE.ConeGeometry(.8,altura*.32,8),
+    new THREE.MeshStandardMaterial({color:0xb9d2e4,metalness:.7,roughness:.2}));
+  ponta.position.y=altura+altura*.15;g.add(ponta);
+  const luz=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),
+    new THREE.MeshBasicMaterial({color:0xff5470}));
+  luz.position.y=altura+altura*.32;g.add(luz);
+  g.position.set(x,0,z);grupoFuturo.add(g);
+}
+torreFutura(-42,-38,34);torreFutura(48,-30,42);torreFutura(-55,28,28);
+torreFutura(58,38,30);torreFutura(0,-62,38);torreFutura(-70,-8,24);
+// cúpulas de vidro com jardins
+for(const [x,z,r] of [[-26,18,7],[30,24,8],[-14,-30,6],[40,-6,6.5],[8,48,7.5]]){
+  const cupula=new THREE.Mesh(new THREE.SphereGeometry(r,24,14,0,Math.PI*2,0,Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:.38,roughness:.1,metalness:.3}));
+  cupula.position.set(x,0,z);grupoFuturo.add(cupula);
+  const jardim=new THREE.Mesh(new THREE.CylinderGeometry(r*.92,r*.92,1.1,20),
+    new THREE.MeshStandardMaterial({color:0x2e8b57,roughness:.9}));
+  jardim.position.set(x,.55,z);grupoFuturo.add(jardim);
+}
+// naves voando em círculos com rastro de luz
+for(let i=0;i<6;i++){
+  const nave=new THREE.Group();
+  const casco=new THREE.Mesh(new THREE.ConeGeometry(1,4.6,12),
+    new THREE.MeshStandardMaterial({color:0xe8f1f8,metalness:.65,roughness:.25}));
+  casco.rotation.z=-Math.PI/2;nave.add(casco);
+  for(const s of[-1,1]){const asa=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,2.4),
+    new THREE.MeshStandardMaterial({color:0x9fc6de,metalness:.5,roughness:.3}));
+    asa.position.set(-.8,0,s*1.5);asa.rotation.x=s*.35;nave.add(asa);}
+  const motor=new THREE.Mesh(new THREE.SphereGeometry(.5,10,8),
+    new THREE.MeshBasicMaterial({color:0x53e9ff}));
+  motor.position.x=-2.3;nave.add(motor);
+  grupoFuturo.add(nave);
+  navesFuturo.push({g:nave,angulo:i*1.05,raio:44+i*9,altura:30+i*4,vel:.16+i*.025});
+}
+// anel orbital com elevadores espaciais sobre a cidade
+const anelOrbital=new THREE.Mesh(new THREE.TorusGeometry(120,1.1,10,72),
+  new THREE.MeshStandardMaterial({color:0xcfe0ee,metalness:.7,roughness:.25}));
+anelOrbital.rotation.x=Math.PI/2.12;anelOrbital.position.y=105;grupoFuturo.add(anelOrbital);
+for(let i=0;i<4;i++){
+  const a=i*Math.PI/2+.4;
+  const elevador=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,105,8),
+    new THREE.MeshBasicMaterial({color:0x9fe8ff}));
+  elevador.position.set(Math.cos(a)*88,52,Math.sin(a)*88);grupoFuturo.add(elevador);
+  const estacao=new THREE.Mesh(new THREE.TorusGeometry(6,1.2,10,28),
+    new THREE.MeshStandardMaterial({color:0xe8f1f8,metalness:.6,roughness:.3}));
+  estacao.rotation.x=Math.PI/2;
+  estacao.position.set(Math.cos(a)*88,105,Math.sin(a)*88);grupoFuturo.add(estacao);
+}
+
 function pacoteNovo(dt,agora){
   // passado: só mata e dinossauros na Terra (sem zumbis nem moradores)
   const noPassado=indiceEra===0;
@@ -1482,7 +1543,13 @@ function pacoteNovo(dt,agora){
       if(d.tipo==='pterodáctilo')d.g.position.y=24+Math.sin(agora*.001+d.fase)*3;
       else d.g.position.y=Math.abs(Math.sin(agora*.004+d.fase))*.18;}
   }
-  for(const z of zumbis)z.p.grupo.visible=!noPassado;
+  const noFuturo=indiceEra===2;
+  grupoFuturo.visible=noFuturo;
+  if(noFuturo)for(const n of navesFuturo){n.angulo+=dt*n.vel;
+    n.g.position.set(Math.cos(n.angulo)*n.raio,n.altura+Math.sin(agora*.001+n.raio)*1.6,
+      Math.sin(n.angulo)*n.raio);
+    n.g.rotation.y=-n.angulo;}
+  for(const z of zumbis)z.p.grupo.visible=!noPassado&&!noFuturo;
   for(const n of npcs)n.p.grupo.visible=!noPassado;
   // nave mãe orbita perto da estação, girando
   anguloNaveMae+=dt*.02*velocidadeTempo;
