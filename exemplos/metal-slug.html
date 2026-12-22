@@ -968,6 +968,7 @@ document.getElementById('girar').onclick=async()=>{
 // navegação espacial até Plutão: 🧭 troca o destino
 const destinosNav=[...corposCelestes.map(c=>({nome:c.nome,pos:()=>c.grupo.position})),
   {nome:'Terra · San Andreas',pos:()=>new THREE.Vector3(7.5,0,7.5)},
+  {nome:'Estação Espacial Internacional',pos:()=>estacaoEspacial.position},
   {nome:'Sol',pos:()=>sol.position}];
 let indiceNav=destinosNav.findIndex(d=>d.nome==='Plutão');
 document.getElementById('navegar').onclick=()=>{
