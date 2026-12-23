@@ -1463,7 +1463,7 @@ const grupoCenarioCC0=new THREE.Group();scene.add(grupoCenarioCC0);
 })();
 setInterval(()=>{
   grupoCenarioCC0.visible=indiceEra===1;
-  const noEspaco=heroi.grupo.position.y>220||observandoWebb;
+  const noEspaco=heroi.grupo.position.y>220||document.body.classList.contains('observador');
   minimapa.style.display=noEspaco?'none':'block';
 },400);
 
