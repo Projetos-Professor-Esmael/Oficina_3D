@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 44</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 45</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 44 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 45 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -108,7 +108,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 44 · 22/12/2026';
+const VERSAO_JOGO='Versão 45 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1295,6 +1295,54 @@ setInterval(()=>{
   ctx.strokeStyle='#123';ctx.stroke();
 },250);
 
+
+// ===== Direção de arte: céu em gradiente, nuvens fofas, vinheta e grade quente =====
+const vinheta=document.createElement('div');
+vinheta.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;'+
+ 'background:radial-gradient(ellipse at center,transparent 58%,rgba(10,16,48,.34) 100%)';
+document.body.appendChild(vinheta);
+canvas.style.filter='saturate(1.18) contrast(1.05)';
+const ceuGradiente=new THREE.Mesh(
+  new THREE.SphereGeometry(900,24,14),
+  new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+    uniforms:{topo:{value:new THREE.Color(0x2f7fe0)},
+      meio:{value:new THREE.Color(0x9fd4f2)},
+      horizonte:{value:new THREE.Color(0xffe3b3)}},
+    vertexShader:'varying vec3 vP;void main(){vP=position;'+
+      'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 topo,meio,horizonte;varying vec3 vP;'+
+      'void main(){float h=normalize(vP).y;'+
+      'vec3 c=h>0.25?mix(meio,topo,smoothstep(.25,.85,h))'+
+      ':mix(horizonte,meio,smoothstep(-.08,.25,h));'+
+      'gl_FragColor=vec4(c,1.);}'}));
+scene.add(ceuGradiente);
+const nuvens=new THREE.Group();
+const materialNuvem=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,
+  transparent:true,opacity:.92,flatShading:true});
+for(let i=0;i<26;i++){
+  const nuvem=new THREE.Group();
+  const bolas=3+Math.floor(Math.random()*3);
+  for(let j=0;j<bolas;j++){
+    const bola=new THREE.Mesh(new THREE.SphereGeometry(2.4+Math.random()*2.6,10,8),
+      materialNuvem);
+    bola.position.set(j*3-bolas*1.4,Math.random()*1.2,Math.random()*2-1);
+    bola.scale.y=.55;nuvem.add(bola);
+  }
+  nuvem.position.set(Math.random()*560-280,52+Math.random()*38,
+    Math.random()*560-280);
+  nuvens.add(nuvem);
+}
+scene.add(nuvens);
+setInterval(()=>{
+  const pertoDaTerra=heroi.grupo.position.y<320&&indiceEra===1;
+  ceuGradiente.visible=pertoDaTerra;nuvens.visible=pertoDaTerra;
+  ceuGradiente.position.copy(camera.position);
+  for(const nuvem of nuvens.children){
+    nuvem.position.x+=.06;
+    if(nuvem.position.x>300)nuvem.position.x=-300;
+  }
+},90);
+
 function atirar(){
   tocarSom('tiro',.55);
   recuoArma=1;
@@ -2173,7 +2221,7 @@ addEventListener('pointercancel',()=>{
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 44 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 45 · 23/12/2026</p>';
     const comecar=async modo=>{
       // tela cheia + horizontal, como jogo profissional
       try{await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}

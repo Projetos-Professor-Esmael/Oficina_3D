@@ -39,3 +39,16 @@ glTF/GLB para modelos 3D. Sem servidor: tudo roda no aparelho do jogador.
   conhecimento e liberdades conquistadas.
 - **Metal Slug / Black (ação)**: câmera livre atrás do ombro, tiro com recuo,
   resgate de prisioneiros, granadas, veículos e chefão (nave mãe).
+
+## Bíblia de arte (estilo)
+Direção: "aventura estilizada ensolarada" — formas arredondadas e legíveis,
+cores vivas com papéis fixos, luz quente de fim de tarde e céu em gradiente.
+- Paleta 60/30/10: azul do céu e verde da mata dominam; areia/cidade apoiam;
+  dourado marca objetivo e recompensa; vermelho só para perigo.
+- Herói com maior contraste e silhueta reconhecível; fundo mais quieto.
+- Céu em gradiente + névoa na cor do céu (profundidade atmosférica),
+  nuvens fofas estilizadas, vinheta suave e grade de cor quente.
+- Sombras coloridas (nunca preto puro), materiais foscos, brilho só no
+  que importa: moeda, objetivo, foguete, portais.
+- Referências de método (sem copiar arte): Fortnite e Zelda (estilizado
+  legível), No Man's Sky (cores de bioma), Sled Surfers (personagem fofo).
