@@ -983,7 +983,7 @@ function moverAnalogico(e){
   bola.style.left=(centroBola+dx)+'px';bola.style.top=(centroBola+dy)+'px';
 }
 let vy=0,noChao=true,agachado=false,recuoArma=0,segurandoTiro=false,segurandoPulo=false,segurandoTurbo=false,ultimoTiro=0;
-function pular(){if(noChao){vy=6.2;noChao=false;
+function pular(){if(noChao){tocarSom('pulo',.6);vy=6.2;noChao=false;
   if(corpoPousado)velocidadeEspacial.addScaledVector(normalPouso,6.2);}}
 document.getElementById('pular').onclick=pular;
 const tiros=[];
@@ -2835,7 +2835,7 @@ function quadro(agora){
         new THREE.MeshBasicMaterial({color:0xffa53c,transparent:true,opacity:.75}));
       explosao.position.copy(granada.m.position);scene.add(explosao);
       setTimeout(()=>scene.remove(explosao),260);
-      scene.remove(granada.m);granadasVoando.splice(i,1);atualizarStatus();
+      scene.remove(granada.m);granadasVoando.splice(i,1);tocarSom('explosao',.9);atualizarStatus();
     }
   }
   for(let i=tiros.length-1;i>=0;i--){
