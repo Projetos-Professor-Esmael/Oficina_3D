@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 39</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 40</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 39 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 40 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -109,7 +109,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 39 · 22/12/2026';
+const VERSAO_JOGO='Versão 40 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1039,6 +1039,9 @@ function aplicarProgresso(d){
   conquistas=d.conquistas??0;explorados.clear();
   (d.explorados||[]).forEach(x=>explorados.add(x));
   if(Array.isArray(d.posicao))heroi.grupo.position.fromArray(d.posicao);
+  if((d.modoJogo==='missao')&&(d.missaoAtual||1)<=5&&heroi.grupo.position.y>140)
+    heroi.grupo.position.set(7.5,0,7.5);
+  if(vida<=0)vida=100;
   if(d.config)Object.assign(config,d.config);
   if(d.modoJogo)modoJogo=d.modoJogo;
   if(d.missaoAtual)missaoAtual=d.missaoAtual;
@@ -1166,7 +1169,8 @@ setInterval(()=>{
   const m=MISSOES[missaoAtual-1];if(!m)return;
   // liberdade trancada: sair da Terra só depois da missão 5
   if(missaoAtual<=5&&heroi.grupo.position.y>150){
-    heroi.grupo.position.y=150;vy=-7; // bate no domo e desce sozinho
+    heroi.grupo.position.y=148;vy=-14; // bate no domo e desce sozinho
+    pilotoAutomatico=false;segurandoPulo=false;
     if(veiculoAtual&&veiculoAtual.foguete)veiculoAtual.obj.grupo.position.y=Math.min(veiculoAtual.obj.grupo.position.y,150);
     mostrarMissao('🔒 Domo! Complete a <b>Missão 5</b> para sair da Terra',3);
   }
@@ -2120,7 +2124,7 @@ addEventListener('pointercancel',()=>{
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 39 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 40 · 23/12/2026</p>';
     const comecar=modo=>{modoJogo=modo;jogoComecou=true;tela.style.display='none';
       mostrarMissao(missaoTexto(),8);salvarProgresso(false);};
     document.getElementById('escolherMissao').onclick=()=>comecar('missao');
