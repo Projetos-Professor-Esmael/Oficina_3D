@@ -9,3 +9,7 @@
   em 2026-12-23, guardado para conversão FBX para GLB e uso futuro.
 - 100 Avatars (Polygonal Mind) — CC0, registro em
   https://opensourceavatars.com — próximo lote a integrar.
+- KayKit City Builder Bits (cenário urbano) — Kay Lousberg, CC0.
+  Fonte: https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0
+  Baixado em 2026-12-23; postes, bancos, arbustos, hidrantes, lixeiras,
+  semáforos e caixa d'água aplicados em San Andreas.
