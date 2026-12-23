@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 51</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 52</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 51 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 52 · 23/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -110,7 +110,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 51 · 22/12/2026';
+const VERSAO_JOGO='Versão 52 · 23/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1369,11 +1369,15 @@ let mixerHumano=null,acoesHumanas={},acaoHumanaAtual='',ultimaPosHeroi=null;
     mostrarMissao('🧍 Ator humano carregado (KayKit CC0)',4);
   },undefined,()=>{/* sem rede: segue com o humanoide */});
 })();
+let ultimoQuadroHumano=performance.now();
 setInterval(()=>{
-  if(!mixerHumano)return;
-  mixerHumano.update(.05);
+  const agoraHumano=performance.now();
+  const dtHumano=Math.min(.12,(agoraHumano-ultimoQuadroHumano)/1000);
+  ultimoQuadroHumano=agoraHumano;
+  if(!mixerHumano||!jogoComecou||jogoPausado)return;
+  mixerHumano.update(dtHumano);
   const pos=heroi.grupo.position;
-  const velocidade=ultimaPosHeroi?pos.distanceTo(ultimaPosHeroi)/.05:0;
+  const velocidade=ultimaPosHeroi&&dtHumano>0?pos.distanceTo(ultimaPosHeroi)/dtHumano:0;
   ultimaPosHeroi=pos.clone();
   const nome=velocidade>6?'Running_A':velocidade>.6?'Walking_A':'Idle';
   if(nome!==acaoHumanaAtual&&acoesHumanas[nome]){
@@ -1393,6 +1397,7 @@ const mixersAtores=[];
     'KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/'+
     'addons/kaykit_character_pack_adventures/Characters/gltf/';
   const loader=new THREE.GLTFLoader();
+  const cacheModelos={};
   const papeis=[
     {arquivo:'Barbarian.glb',lista:()=>rebeldes,anim:'Walking_A'},
     {arquivo:'Mage.glb',lista:()=>npcs.filter((_,i)=>i%2===0),anim:'Walking_A'},
@@ -1401,12 +1406,12 @@ const mixersAtores=[];
     {arquivo:'Rogue_Hooded.glb',lista:()=>zumbis,anim:'Walking_C',verde:true},
   ];
   for(const papel of papeis){
-    loader.load(base+papel.arquivo,gltf=>{
+    const aplicarModelo=gltf=>{
       for(const ator of papel.lista()){
         const corpo=THREE.SkeletonUtils.clone(gltf.scene);
         corpo.scale.setScalar(.92);
         corpo.traverse(o=>{
-          if(o.isMesh){o.castShadow=true;
+          if(o.isMesh){o.castShadow=false;o.frustumCulled=false;
             if(papel.verde&&o.material){o.material=o.material.clone();
               o.material.color.multiply(new THREE.Color(.55,1.15,.55));}}
         });
@@ -1417,15 +1422,23 @@ const mixersAtores=[];
         if(clip)mixer.clipAction(clip).play();
         mixersAtores.push({mixer,grupo:ator.p.grupo});
       }
-    },undefined,()=>{});
+    };
+    if(!cacheModelos[papel.arquivo])
+      cacheModelos[papel.arquivo]=new Promise((resolve,reject)=>
+        loader.load(base+papel.arquivo,resolve,undefined,reject));
+    cacheModelos[papel.arquivo].then(aplicarModelo).catch(()=>{});
   }
 })();
+let ultimoQuadroAtores=performance.now();
 setInterval(()=>{
+  const agoraAtores=performance.now();
+  const dtAtores=Math.min(.12,(agoraAtores-ultimoQuadroAtores)/1000);
+  ultimoQuadroAtores=agoraAtores;
+  if(!jogoComecou||jogoPausado)return;
   const hp=heroi.grupo.position;
   for(const item of mixersAtores){
-    const perto=item.grupo.position.distanceTo(hp)<45;
-    item.grupo.visible=perto||indiceEra!==1?item.grupo.visible:perto;
-    if(perto)item.mixer.update(.05);
+    const perto=item.grupo.position.distanceToSquared(hp)<3025;
+    if(perto&&item.grupo.visible)item.mixer.update(dtAtores);
   }
 },50);
 
@@ -1455,7 +1468,7 @@ const grupoCenarioCC0=new THREE.Group();scene.add(grupoCenarioCC0);
         const obj=gltf.scene.clone();
         obj.scale.setScalar(peca.escala);
         obj.position.set(x,0,z);
-        obj.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+        obj.traverse(o=>{if(o.isMesh){o.castShadow=false;o.frustumCulled=false;}});
         grupoCenarioCC0.add(obj);
       }
     },undefined,()=>{});
@@ -2065,8 +2078,10 @@ function pacoteNovo(dt,agora){
   for(const objeto of objetosPresente)objeto.visible=indiceEra===1;
   for(const objeto of baseLancamento)objeto.visible=!noPassado;
   for(const v of veiculos)if(!v.foguete)v.obj.grupo.visible=indiceEra===1;
-  for(const r of rebeldes)r.p.grupo.visible=indiceEra===1;
-  for(const pr of prisioneiros)pr.p.grupo.visible=indiceEra===1;
+  const posHeroiPacote=heroi.grupo.position;
+  const pertoDoHeroi=g=>g.position.distanceToSquared(posHeroiPacote)<3025;
+  for(const r of rebeldes)r.p.grupo.visible=indiceEra===1&&pertoDoHeroi(r.p.grupo);
+  for(const pr of prisioneiros)pr.p.grupo.visible=indiceEra===1&&pertoDoHeroi(pr.p.grupo);
   for(const a of animais)a.a.grupo.visible=!noPassado;
   for(const h of hostis)h.a.grupo.visible=indiceEra!==2;
   for(const item of itens)item.visible=indiceEra===1;
@@ -2076,8 +2091,8 @@ function pacoteNovo(dt,agora){
     n.g.position.set(Math.cos(n.angulo)*n.raio,n.altura+Math.sin(agora*.001+n.raio)*1.6,
       Math.sin(n.angulo)*n.raio);
     n.g.rotation.y=-n.angulo;}
-  for(const z of zumbis)z.p.grupo.visible=!noPassado&&!noFuturo;
-  for(const n of npcs)n.p.grupo.visible=!noPassado;
+  for(const z of zumbis)z.p.grupo.visible=!noPassado&&!noFuturo&&pertoDoHeroi(z.p.grupo);
+  for(const n of npcs)n.p.grupo.visible=!noPassado&&pertoDoHeroi(n.p.grupo);
   // nave mãe orbita perto da estação, girando
   anguloNaveMae+=dt*.02*velocidadeTempo;
   naveMae.position.set(Math.cos(anguloNaveMae)*300,330,
@@ -2361,7 +2376,7 @@ addEventListener('pointercancel',()=>{
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 51 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 52 · 23/12/2026</p>';
     const comecar=async modo=>{
       // tela cheia + horizontal, como jogo profissional
       try{await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}
