@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 45</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 46</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 45 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 46 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -103,12 +103,13 @@
 <div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button><button id="piloto" aria-label="Piloto automático">🤖</button><button id="telescopio" aria-label="Olhar pelo James Webb">🔭</button><button id="zoomMais" aria-label="Zoom mais">🔍➕</button><button id="zoomMenos" aria-label="Zoom menos">🔍➖</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
+<script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 45 · 22/12/2026';
+const VERSAO_JOGO='Versão 46 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1343,6 +1344,45 @@ setInterval(()=>{
   }
 },90);
 
+
+// ===== Ator humano de verdade (KayKit CC0) no lugar do humanoide =====
+let mixerHumano=null,acoesHumanas={},acaoHumanaAtual='',ultimaPosHeroi=null;
+(function carregarHumano(){
+  if(!THREE.GLTFLoader)return;
+  const url='https://raw.githubusercontent.com/KayKit-Game-Assets/'+
+    'KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/'+
+    'addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb';
+  new THREE.GLTFLoader().load(url,gltf=>{
+    const humano=gltf.scene;
+    humano.scale.setScalar(.92);
+    humano.traverse(o=>{if(o.isMesh){o.castShadow=true;}});
+    // esconde o corpo humanoide procedural, mantém mochila e acessórios
+    for(const filho of [...heroi.grupo.children])
+      if(filho!==mochilaCostas)filho.visible=false;
+    heroi.grupo.add(humano);
+    mixerHumano=new THREE.AnimationMixer(humano);
+    for(const clip of gltf.animations)
+      acoesHumanas[clip.name]=mixerHumano.clipAction(clip);
+    const idle=acoesHumanas['Idle']||Object.values(acoesHumanas)[0];
+    if(idle){idle.play();acaoHumanaAtual='Idle';}
+    mostrarMissao('🧍 Ator humano carregado (KayKit CC0)',4);
+  },undefined,()=>{/* sem rede: segue com o humanoide */});
+})();
+setInterval(()=>{
+  if(!mixerHumano)return;
+  mixerHumano.update(.05);
+  const pos=heroi.grupo.position;
+  const velocidade=ultimaPosHeroi?pos.distanceTo(ultimaPosHeroi)/.05:0;
+  ultimaPosHeroi=pos.clone();
+  const nome=velocidade>6?'Running_A':velocidade>.6?'Walking_A':'Idle';
+  if(nome!==acaoHumanaAtual&&acoesHumanas[nome]){
+    const anterior=acoesHumanas[acaoHumanaAtual];
+    acoesHumanas[nome].reset().fadeIn(.18).play();
+    if(anterior)anterior.fadeOut(.18);
+    acaoHumanaAtual=nome;
+  }
+},50);
+
 function atirar(){
   tocarSom('tiro',.55);
   recuoArma=1;
@@ -2221,7 +2261,7 @@ addEventListener('pointercancel',()=>{
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 45 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 46 · 23/12/2026</p>';
     const comecar=async modo=>{
       // tela cheia + horizontal, como jogo profissional
       try{await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}
