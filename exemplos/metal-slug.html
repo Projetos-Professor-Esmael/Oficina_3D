@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 33</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 34</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 33 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 34 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -108,7 +108,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 33 · 22/12/2026';
+const VERSAO_JOGO='Versão 34 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -144,22 +144,27 @@ ilha.position.set(128,.7,92);ilha.receiveShadow=true;scene.add(ilha);
 const ilhaVerde=new THREE.Mesh(new THREE.CylinderGeometry(12,15,1.6,32),
   new THREE.MeshStandardMaterial({color:0x5d9b52,roughness:1}));
 ilhaVerde.position.set(128,2.1,92);scene.add(ilhaVerde);
+const ruasPresente=[]; // asfalto só existe no presente
 function rua(w,d,x,z){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
     new THREE.MeshStandardMaterial({color:0x3c4148,roughness:.9}));
   m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);m.receiveShadow=true;scene.add(m);
+  ruasPresente.push(m);
   const faixa=new THREE.Mesh(new THREE.PlaneGeometry(w===8?.25:w,d===8?.25:d),
     new THREE.MeshBasicMaterial({color:0xf2d13c}));
   faixa.rotation.x=-Math.PI/2;faixa.position.set(x,.035,z);scene.add(faixa);
+  ruasPresente.push(faixa);
 }
 for(let i=0;i<=10;i++){
   const pos=-75+i*15;
   rua(8,158,pos,0);rua(158,8,0,pos);
 }
-const solidos=[]; // caixas sólidas {x,z,meiaLargura,meiaProfundidade,topo}
-function registrarSolido(x,z,largura,profundidade,topo){
-  solidos.push({x,z,ml:largura/2,mp:profundidade/2,topo});
+const solidos=[]; // caixas sólidas {x,z,meiaLargura,meiaProfundidade,topo,eras}
+function registrarSolido(x,z,largura,profundidade,topo,eras){
+  solidos.push({x,z,ml:largura/2,mp:profundidade/2,topo,eras:eras||null});
 }
+// sólido só vale na era dele: prédio do presente não bloqueia o passado
+function solidoAtivo(s){return !s.eras||s.eras.includes(indiceEra);}
 const prediosPresente=[];
 const coresPredio=[0xc9b8a3,0xa8bfd4,0xd4a8a8,0xb5c9a8,0xe0d3ae,0xd8c8e8];
 let numeroQuarteirao=0;
@@ -171,7 +176,7 @@ for(let qx=0;qx<10;qx++)for(let qz=0;qz<10;qz++){
   const predio=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),
     new THREE.MeshStandardMaterial({color:coresPredio[(qx+qz)%6],roughness:.85}));
   predio.position.set(cx,h/2,cz);predio.castShadow=predio.receiveShadow=true;scene.add(predio);prediosPresente.push(predio);
-  registrarSolido(cx,cz,w,w,h+.4);
+  registrarSolido(cx,cz,w,w,h+.4,[1]);
   const telhado=new THREE.Mesh(new THREE.BoxGeometry(w+.4,.4,w+.4),
     new THREE.MeshStandardMaterial({color:0x5a4a42,roughness:.9}));
   telhado.position.set(cx,h+.2,cz);scene.add(telhado);prediosPresente.push(telhado);
@@ -231,30 +236,32 @@ for(let i=0;i<70;i++){
   }
 }
 // parque central no quarteirão da praça (7.5, 7.5)
-chaoBioma(13,13,7.5,7.5,0x3f7d38,.04);
+const objetosPresente=[]; // fonte, bancos e caixas do parque: só no presente
+objetosPresente.push(chaoBioma(13,13,7.5,7.5,0x3f7d38,.04));
 const fonte=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.6,.85,28),
   new THREE.MeshStandardMaterial({color:0xb8c4cc,roughness:.7}));
-fonte.position.set(7.5,.42,7.5);fonte.castShadow=fonte.receiveShadow=true;scene.add(fonte);
+fonte.position.set(7.5,.42,7.5);fonte.castShadow=fonte.receiveShadow=true;scene.add(fonte);objetosPresente.push(fonte);
 const aguaFonte=new THREE.Mesh(new THREE.CylinderGeometry(2.05,2.05,.18,28),
   new THREE.MeshStandardMaterial({color:0x3fa8d8,roughness:.2,transparent:true,opacity:.85}));
-aguaFonte.position.set(7.5,.82,7.5);scene.add(aguaFonte);
+aguaFonte.position.set(7.5,.82,7.5);scene.add(aguaFonte);objetosPresente.push(aguaFonte);
 const chafariz=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,1.7,14),
   new THREE.MeshStandardMaterial({color:0x9aa8b2,roughness:.6}));
-chafariz.position.set(7.5,1.55,7.5);scene.add(chafariz);
-registrarSolido(7.5,7.5,4.9,4.9,.9);
+chafariz.position.set(7.5,1.55,7.5);scene.add(chafariz);objetosPresente.push(chafariz);
+registrarSolido(7.5,7.5,4.9,4.9,.9,[1]);
 [[2.5,3],[12.5,3],[2.5,12],[12.5,12]].forEach(([x,z])=>{
   const banco=new THREE.Mesh(new THREE.BoxGeometry(2.2,.28,.75),
     new THREE.MeshStandardMaterial({color:0x8a6b42,roughness:.9}));
-  banco.position.set(x,.62,z);banco.castShadow=true;scene.add(banco);
+  banco.position.set(x,.62,z);banco.castShadow=true;scene.add(banco);objetosPresente.push(banco);
   const encosto=new THREE.Mesh(new THREE.BoxGeometry(2.2,.7,.16),banco.material);
-  encosto.position.set(x,1.05,z-.38);scene.add(encosto);
-  registrarSolido(x,z,2.2,.8,.78);
+  encosto.position.set(x,1.05,z-.38);scene.add(encosto);objetosPresente.push(encosto);
+  registrarSolido(x,z,2.2,.8,.78,[1]);
 });
 [[3.5,7.5,1.1],[11.5,7.5,1.7],[7.5,12.8,2.3]].forEach(([x,z,h])=>{
   const caixa=new THREE.Mesh(new THREE.BoxGeometry(1.7,h,1.7),
     new THREE.MeshStandardMaterial({color:0xc9a86b,roughness:.9}));
   caixa.position.set(x,h/2,z);caixa.castShadow=caixa.receiveShadow=true;scene.add(caixa);
-  registrarSolido(x,z,1.7,1.7,h);
+  objetosPresente.push(caixa);
+  registrarSolido(x,z,1.7,1.7,h,[1]);
 });
 function noMar(x,z){return x>42&&z>-38&&!(x>108&&x<150&&z>70&&z<116);}
 function alturaTerreno(x,z){
@@ -569,11 +576,12 @@ veiculos.push(
  {obj:prancha,nome:'prancha de surfe',maxima:15,aceleracao:9,raio:2.2,angulo:0,velocidade:0,agua:true,montado:true});
 // base de lançamento estilo SpaceX no deserto, a oeste de San Andreas
 const baseX=-118,baseZ=-58;
-chaoBioma(46,40,baseX,baseZ,0x9aa2a8,.06);
+const baseLancamento=[]; // base da SpaceX não existe no passado
+baseLancamento.push(chaoBioma(46,40,baseX,baseZ,0x9aa2a8,.06));
 const plataforma=new THREE.Mesh(new THREE.CylinderGeometry(7,8,1.1,32),
   new THREE.MeshStandardMaterial({color:0x59636c,roughness:.7,metalness:.4}));
-plataforma.position.set(baseX,.55,baseZ);plataforma.receiveShadow=true;scene.add(plataforma);
-registrarSolido(baseX,baseZ,12,12,1.1);
+plataforma.position.set(baseX,.55,baseZ);plataforma.receiveShadow=true;scene.add(plataforma);baseLancamento.push(plataforma);
+registrarSolido(baseX,baseZ,12,12,1.1,[1,2]);
 const torreLancamento=new THREE.Group();torreLancamento.position.set(baseX+6.5,0,baseZ);
 for(const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
   const viga=new THREE.Mesh(new THREE.BoxGeometry(.45,30,.45),
@@ -588,12 +596,12 @@ for(let i=0;i<8;i++){
 const bracoTorre=new THREE.Mesh(new THREE.BoxGeometry(6,.6,.8),
   new THREE.MeshStandardMaterial({color:0xd8dde2,roughness:.5,metalness:.6}));
 bracoTorre.position.set(-3.6,24,0);torreLancamento.add(bracoTorre);
-scene.add(torreLancamento);
-registrarSolido(baseX+6.5,baseZ,2.8,2.8,30);
+scene.add(torreLancamento);baseLancamento.push(torreLancamento);
+registrarSolido(baseX+6.5,baseZ,2.8,2.8,30,[1,2]);
 const hangar=new THREE.Mesh(new THREE.BoxGeometry(20,8,14),
   new THREE.MeshStandardMaterial({color:0xe8e6df,roughness:.8}));
-hangar.position.set(baseX-2,4,baseZ+17);hangar.castShadow=hangar.receiveShadow=true;scene.add(hangar);
-registrarSolido(baseX-2,baseZ+17,20,14,8);
+hangar.position.set(baseX-2,4,baseZ+17);hangar.castShadow=hangar.receiveShadow=true;scene.add(hangar);baseLancamento.push(hangar);
+registrarSolido(baseX-2,baseZ+17,20,14,8,[1,2]);
 (function placaSpaceX(){
   const tela=document.createElement('canvas');tela.width=1024;tela.height=192;
   const ctx=tela.getContext('2d');
@@ -602,7 +610,7 @@ registrarSolido(baseX-2,baseZ+17,20,14,8);
   ctx.fillText('SPACEX',512,122);
   const placa=new THREE.Mesh(new THREE.BoxGeometry(16,3,.35),
     new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(tela),roughness:.7}));
-  placa.position.set(baseX-2,6.2,baseZ+9.8);scene.add(placa);
+  placa.position.set(baseX-2,6.2,baseZ+9.8);scene.add(placa);baseLancamento.push(placa);
 })();
 const fogueteGrupo=new THREE.Group();
 const corpoFoguete=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.75,17,28),
@@ -740,6 +748,7 @@ function limitarCameraAosSolidos(origem,destino){
   for(let d=1.4;d<=total;d+=.35){
     const ponto=origem.clone().addScaledVector(direcao,d);
     for(const solido of solidos){
+      if(!solidoAtivo(solido))continue;
       if(Math.abs(ponto.x-solido.x)<solido.ml+.35&&
          Math.abs(ponto.z-solido.z)<solido.mp+.35&&
          ponto.y<solido.topo+.25)
@@ -854,6 +863,9 @@ function criarBarraVida(){
   document.body.appendChild(barra);return barra;
 }
 function mostrarBarra(entidade,posicao,altura){
+  const grupoEntidade=entidade.p?entidade.p.grupo:entidade.a?entidade.a.grupo:null;
+  if(grupoEntidade&&!grupoEntidade.visible){
+    if(entidade.barra)entidade.barra.style.display='none';return;}
   if(!entidade.barra)entidade.barra=criarBarraVida();
   const barra=entidade.barra;
   if(entidade.vida<=0||entidade.vida>=entidade.vidaMaxima){
@@ -1028,6 +1040,7 @@ function entrarOuSair(){
   }
   let maisPerto=null,menor=999;
   for(const veiculo of veiculos){
+    if(!veiculo.foguete&&indiceEra!==1)continue;
     const d=heroi.grupo.position.distanceTo(veiculo.obj.grupo.position);
     if(d<menor){menor=d;maisPerto=veiculo;}
   }
@@ -1462,8 +1475,10 @@ for(let i=0;i<130;i++){
   arvore.add(parteDino(new THREE.CylinderGeometry(.32,.48,5.5,8),0x6b4a2f,0,2.7,0));
   arvore.add(parteDino(new THREE.ConeGeometry(2.6,4.6,9),i%3?0x2e7d32:0x43a047,0,7.2,0));
   arvore.add(parteDino(new THREE.ConeGeometry(1.8,3.4,9),0x388e3c,0,9.4,0));
-  arvore.position.set(x,0,z);arvore.scale.setScalar(.8+Math.random()*1.1);
+  arvore.position.set(x,0,z);const escalaMata=.8+Math.random()*1.1;
+  arvore.scale.setScalar(escalaMata);
   grupoPassado.add(arvore);
+  registrarSolido(x,z,.9*escalaMata,.9*escalaMata,11*escalaMata,[0]);
 }
 // vulcão soltando fumaça ao fundo
 const vulcao=new THREE.Group();
@@ -1490,6 +1505,7 @@ function torreFutura(x,z,altura){
     new THREE.MeshBasicMaterial({color:0xff5470}));
   luz.position.y=altura+altura*.32;g.add(luz);
   g.position.set(x,0,z);grupoFuturo.add(g);
+  registrarSolido(x,z,6.8,6.8,altura,[2]);
 }
 torreFutura(-42,-38,34);torreFutura(48,-30,42);torreFutura(-55,28,28);
 torreFutura(58,38,30);torreFutura(0,-62,38);torreFutura(-70,-8,24);
@@ -1501,6 +1517,7 @@ for(const [x,z,r] of [[-26,18,7],[30,24,8],[-14,-30,6],[40,-6,6.5],[8,48,7.5]]){
   const jardim=new THREE.Mesh(new THREE.CylinderGeometry(r*.92,r*.92,1.1,20),
     new THREE.MeshStandardMaterial({color:0x2e8b57,roughness:.9}));
   jardim.position.set(x,.55,z);grupoFuturo.add(jardim);
+  registrarSolido(x,z,r*1.7,r*1.7,r,[2]);
 }
 // naves voando em círculos com rastro de luz
 for(let i=0;i<6;i++){
@@ -1545,6 +1562,15 @@ function pacoteNovo(dt,agora){
       else d.g.position.y=Math.abs(Math.sin(agora*.004+d.fase))*.18;}
   }
   for(const pr of prediosPresente)pr.visible=indiceEra===1;
+  for(const ruaMesh of ruasPresente)ruaMesh.visible=indiceEra===1;
+  for(const objeto of objetosPresente)objeto.visible=indiceEra===1;
+  for(const objeto of baseLancamento)objeto.visible=!noPassado;
+  for(const v of veiculos)if(!v.foguete)v.obj.grupo.visible=indiceEra===1;
+  for(const r of rebeldes)r.p.grupo.visible=indiceEra===1;
+  for(const pr of prisioneiros)pr.p.grupo.visible=indiceEra===1;
+  for(const a of animais)a.a.grupo.visible=!noPassado;
+  for(const h of hostis)h.a.grupo.visible=indiceEra!==2;
+  for(const item of itens)item.visible=indiceEra===1;
   const noFuturo=indiceEra===2;
   grupoFuturo.visible=noFuturo;
   if(noFuturo)for(const n of navesFuturo){n.angulo+=dt*n.vel;
@@ -2209,11 +2235,13 @@ function quadro(agora){
   function alturaSolidos(x,z){
     let topo=-Infinity;
     for(const s of solidos){
+      if(!solidoAtivo(s))continue;
       if(Math.abs(x-s.x)<s.ml+.32&&Math.abs(z-s.z)<s.mp+.32)
         topo=Math.max(topo,s.topo);
     }
     for(const v of veiculos){
       if(v===veiculoAtual)continue;
+      if(!v.foguete&&indiceEra!==1)continue; // veículo do presente fora da era
       const dx=x-v.obj.grupo.position.x,dz=z-v.obj.grupo.position.z;
       if(Math.hypot(dx,dz)<v.raio*.72)topo=Math.max(topo,v.agua?.9:1.55);
     }
@@ -2222,6 +2250,7 @@ function quadro(agora){
   function resolverColisoes(){
     const pos=heroi.grupo.position,raio=.45;
     for(const s of solidos){
+      if(!solidoAtivo(s))continue;
       const dx=pos.x-s.x,dz=pos.z-s.z;
       const px=s.ml+raio-Math.abs(dx),pz=s.mp+raio-Math.abs(dz);
       if(px>0&&pz>0&&pos.y<s.topo-.32){
@@ -2231,6 +2260,7 @@ function quadro(agora){
     }
     for(const v of veiculos){
       if(v===veiculoAtual)continue;
+      if(!v.foguete&&indiceEra!==1)continue;
       const dx=pos.x-v.obj.grupo.position.x,dz=pos.z-v.obj.grupo.position.z;
       const distancia=Math.hypot(dx,dz),minima=v.raio*.72+raio;
       if(distancia>0&&distancia<minima&&pos.y<(v.agua?.9:1.55)-.32){
@@ -2302,6 +2332,7 @@ function quadro(agora){
   // mesma física para os outros personagens: ninguém atravessa objeto sólido
   function empurrarParaForaDosSolidos(pos,raio){
     for(const s of solidos){
+      if(!solidoAtivo(s))continue;
       const dx=pos.x-s.x,dz=pos.z-s.z;
       const px=s.ml+raio-Math.abs(dx),pz=s.mp+raio-Math.abs(dz);
       if(px>0&&pz>0&&pos.y<s.topo-.32){
@@ -2574,6 +2605,7 @@ function quadro(agora){
   // zumbis perseguem o herói pelo mundo
   let vivos=0;
   for(const z of zumbis){
+    if(indiceEra!==1)break; // zumbi invisível não persegue nem morde
     if(z.vida<=0)continue;
     vivos++;
     const delta=heroi.grupo.position.clone().sub(z.p.grupo.position);delta.y=0;
@@ -2598,8 +2630,11 @@ function quadro(agora){
     }
   }
   const placar=document.getElementById('placar');
-  if(placar&&Date.now()>placarCameraAte)placar.textContent='Zumbis: '+vivos;
+  if(placar&&Date.now()>placarCameraAte)placar.textContent=
+    indiceEra===0?'🦖 Terra do passado: só mata e dinossauros':
+    indiceEra===2?'🗼 Terra de 3026: torres, cúpulas e naves':'Zumbis: '+vivos;
   for(const rebelde of rebeldes){
+    if(indiceEra!==1)break; // rebelde invisível não atira
     if(rebelde.vida<=0){rebelde.p.animador.atualizar(dt,{acao:'morte'});continue;}
     const delta=heroi.grupo.position.clone().sub(rebelde.p.grupo.position);delta.y=0;
     const distanciaRebelde=delta.length();
@@ -2623,6 +2658,7 @@ function quadro(agora){
     }
   }
   for(const prisioneiro of prisioneiros){
+    if(indiceEra!==1)break;
     if(!prisioneiro.resgatado){
       prisioneiro.p.animador.atualizar(dt,{acao:'amarrado'});
       if(heroi.grupo.position.distanceTo(prisioneiro.p.grupo.position)<2.1&&!veiculoAtual){
@@ -2643,6 +2679,7 @@ function quadro(agora){
     }
   }
   for(const npc of npcs){
+    if(indiceEra===0)break; // sem moradores no passado
     if(npc.vida<=0){npc.p.animador.atualizar(dt,{acao:'morte'});
       mostrarBarra(npc,npc.p.grupo.position,2.35);continue;}
     npc.tempo-=dt;
@@ -2666,6 +2703,7 @@ function quadro(agora){
     mostrarBarra(npc,npc.p.grupo.position,2.35);
   }
   for(const hostil of hostis){
+    if(indiceEra===2)break; // cidade de 3026 sem javali nem cobra
     if(hostil.vida<=0){hostil.a.grupo.rotation.z=Math.PI;
       mostrarBarra(hostil,hostil.a.grupo.position,1.7);continue;}
     const delta=heroi.grupo.position.clone().sub(hostil.a.grupo.position);
@@ -2726,6 +2764,7 @@ function quadro(agora){
   document.getElementById('agua').style.display=
     camera.position.y<.22&&noMar(camera.position.x,camera.position.z)?'block':'none';
   for(const animal of animais){
+    if(indiceEra===0)break; // sem cachorro nem galinha há 65 milhões de anos
     animal.tempo-=dt;
     const distanciaHeroi=animal.a.grupo.position.distanceTo(heroi.grupo.position);
     if(animal.tempo<=0){animal.tempo=2+Math.random()*3;
@@ -2744,6 +2783,7 @@ function quadro(agora){
     animal.a.atualizar(dt,andando?animal.velocidade:0);
   }
   for(let i=itens.length-1;i>=0;i--){
+    if(indiceEra!==1)break;
     itens[i].rotation.y+=dt*2.4;
     itens[i].position.y=.75+Math.sin(agora*.004+i)*.14;
     const referencia=veiculoAtual?veiculoAtual.obj.grupo.position:heroi.grupo.position;
@@ -2759,7 +2799,7 @@ function quadro(agora){
     granada.m.position.addScaledVector(granada.v,dt);
     if(granada.m.position.y<=.18||granada.tempo>2.2){
       for(const z of zumbis){
-        if(z.vida>0&&granada.m.position.distanceTo(z.p.grupo.position)<4.6){
+        if(indiceEra===1&&z.vida>0&&granada.m.position.distanceTo(z.p.grupo.position)<4.6){
           z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;
         }
       }
@@ -2775,7 +2815,7 @@ function quadro(agora){
     tiro.m.position.addScaledVector(tiro.v,dt);
     let acertou=false;
     for(const z of zumbis){
-      if(z.vida>0&&tiro.m.position.distanceTo(
+      if(indiceEra===1&&z.vida>0&&tiro.m.position.distanceTo(
           z.p.grupo.position.clone().add(new THREE.Vector3(0,1.35,0)))<.95){
         z.vida-=34;acertou=true;efeitoImpacto(tiro.m.position,0x9be15d);
         if(z.vida<=0)z.p.grupo.rotation.x=-Math.PI/2;
@@ -2783,7 +2823,7 @@ function quadro(agora){
       }
     }
     if(!acertou)for(const rebelde of rebeldes){
-      if(rebelde.vida>0&&tiro.m.position.distanceTo(
+      if(indiceEra===1&&rebelde.vida>0&&tiro.m.position.distanceTo(
           rebelde.p.grupo.position.clone().add(new THREE.Vector3(0,1.35,0)))<.95){
         rebelde.vida-=34;acertou=true;efeitoImpacto(tiro.m.position,0xff6b6b);
         if(rebelde.vida<=0)moedas+=15;
@@ -2791,8 +2831,8 @@ function quadro(agora){
       }
     }
     if(!acertou){
-      const alvosTiro=[...npcs.map(n=>({e:n,pos:n.p.grupo.position})),
-        ...hostis.map(h=>({e:h,pos:h.a.grupo.position}))];
+      const alvosTiro=[...(indiceEra===0?[]:npcs.map(n=>({e:n,pos:n.p.grupo.position}))),
+        ...(indiceEra===2?[]:hostis.map(h=>({e:h,pos:h.a.grupo.position})))];
       for(const alvo of alvosTiro){
         if(alvo.e.vida>0&&tiro.m.position.distanceTo(
             alvo.pos.clone().add(new THREE.Vector3(0,1.1,0)))<1.05){
