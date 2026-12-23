@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 37</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 38</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 37 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 38 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -109,7 +109,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 37 · 22/12/2026';
+const VERSAO_JOGO='Versão 38 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1060,6 +1060,7 @@ painelPause.innerHTML=`<div style="background:#10233f;color:#fff;border-radius:1
 <label>↕️ Altura dos controles <input id="cfgAltura" type="range" min="4" max="90" style="width:100%"></label>
 <label style="display:block;margin:8px 0"><input id="cfgLado" type="checkbox"> Analógico do lado direito (canhoto)</label>
 <div id="missoesPause" style="background:rgba(255,255,255,.1);border-radius:12px;padding:10px;margin:10px 0"></div>
+<button id="btnArrastar" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">✋ Arrastar botões e redimensionar com os dedos</button>
 <button id="btnSalvar" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">💾 Salvar progresso</button>
 <button id="btnBackup" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">⬇️ Baixar backup JSON</button>
 <button id="btnImportar" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">⬆️ Importar backup JSON</button>
@@ -1094,6 +1095,18 @@ document.getElementById('cfgBotoes').oninput=e=>{config.escalaBotoes=e.target.va
 document.getElementById('cfgAltura').oninput=e=>{config.alturaControles=+e.target.value;aplicarConfig();};
 document.getElementById('cfgLado').onchange=e=>{config.analogicoDireita=e.target.checked;aplicarConfig();};
 document.getElementById('btnSalvar').onclick=()=>salvarProgresso(true);
+document.getElementById('btnArrastar').onclick=()=>{
+  painelPause.style.display='none';editandoControles=true;
+  botaoPronto.style.display='block';dicaArrastar.style.display='block';
+  document.querySelectorAll('#botoes button,#analogico').forEach(el=>
+    el.style.outline='3px dashed #ffd93c');};
+botaoPronto.onclick=()=>{
+  editandoControles=false;botaoPronto.style.display='none';
+  dicaArrastar.style.display='none';
+  document.querySelectorAll('#botoes button,#analogico').forEach(el=>
+    el.style.outline='');
+  localStorage.setItem('oficina3d-config',JSON.stringify(config));
+  painelPause.style.display='flex';};
 document.getElementById('btnBackup').onclick=()=>{
   const blob=new Blob([JSON.stringify(estadoProgresso(),null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -1133,7 +1146,7 @@ const MISSOES=[
   recompensa:'👑 LIBERDADE TOTAL: você é o explorador supremo!'},
 ];
 const avisoMissao=document.createElement('div');
-avisoMissao.style.cssText='position:fixed;top:150px;left:50%;transform:translateX(-50%);z-index:34;background:rgba(8,18,38,.88);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;display:none;text-align:center;max-width:92vw';
+avisoMissao.style.cssText='position:fixed;top:64px;pointer-events:none;left:50%;transform:translateX(-50%);z-index:34;background:rgba(8,18,38,.88);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;display:none;text-align:center;max-width:92vw';
 document.body.appendChild(avisoMissao);
 let avisoMissaoAte=0;
 function mostrarMissao(texto,segundos){
@@ -1152,8 +1165,9 @@ setInterval(()=>{
   const m=MISSOES[missaoAtual-1];if(!m)return;
   // liberdade trancada: sair da Terra só depois da missão 5
   if(missaoAtual<=5&&heroi.grupo.position.y>150){
-    heroi.grupo.position.y=150;
-    mostrarMissao('🔒 Complete a <b>Missão 5</b> para conquistar a liberdade de sair da Terra!',4);
+    heroi.grupo.position.y=150;vy=-7; // bate no domo e desce sozinho
+    if(veiculoAtual&&veiculoAtual.foguete)veiculoAtual.obj.grupo.position.y=Math.min(veiculoAtual.obj.grupo.position.y,150);
+    mostrarMissao('🔒 Domo! Complete a <b>Missão 5</b> para sair da Terra',3);
   }
   if(m.feita()){
     const premio=missaoAtual%5===0?200:50;
@@ -1165,7 +1179,68 @@ setInterval(()=>{
     if(proxima)texto+='<br>'+missaoTexto();
     mostrarMissao(texto,9);
   }
-},1000);
+},120);
+
+
+// ===== Arrastar botões e redimensionar com os dedos (no pause) =====
+config.posicoes=config.posicoes||{};
+function aplicarPosicoes(){
+  for(const [id,pos] of Object.entries(config.posicoes)){
+    const el=document.getElementById(id);if(!el)continue;
+    el.style.position='fixed';el.style.left=pos.left+'px';el.style.top=pos.top+'px';
+    el.style.right='auto';el.style.bottom='auto';el.style.zIndex=36;
+    if(pos.escala)el.style.transform='scale('+pos.escala+')';
+  }
+}
+let editandoControles=false;
+const botaoPronto=document.createElement('button');
+botaoPronto.textContent='✅ Pronto';botaoPronto.style.cssText=
+ 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:46;display:none;'+
+ 'padding:14px 28px;border-radius:999px;border:0;background:#37d67a;font-size:18px;font-weight:bold';
+document.body.appendChild(botaoPronto);
+const dicaArrastar=document.createElement('div');
+dicaArrastar.textContent='✋ Arraste cada botão para onde quiser · dois dedos sobre um botão aumentam/diminuem';
+dicaArrastar.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:46;display:none;background:rgba(8,18,38,.9);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;text-align:center;max-width:94vw;pointer-events:none';
+document.body.appendChild(dicaArrastar);
+function ligarArrasto(el){
+  const ponteiros=new Map();let inicio=null,distanciaInicial=0,escalaInicial=1;
+  el.addEventListener('pointerdown',e=>{
+    if(!editandoControles)return;
+    e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);
+    ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const r=el.getBoundingClientRect();
+    inicio={x:e.clientX-r.left,y:e.clientY-r.top};
+    if(ponteiros.size===2){
+      const [a,b]=[...ponteiros.values()];
+      distanciaInicial=Math.hypot(a.x-b.x,a.y-b.y);
+      escalaInicial=(config.posicoes[el.id]||{}).escala||1;
+    }
+  },true);
+  el.addEventListener('pointermove',e=>{
+    if(!editandoControles||!ponteiros.has(e.pointerId))return;
+    e.preventDefault();e.stopPropagation();
+    ponteiros.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ponteiros.size===2){
+      const [a,b]=[...ponteiros.values()];
+      const escala=Math.max(.55,Math.min(1.9,escalaInicial*
+        Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,distanciaInicial)));
+      config.posicoes[el.id]={...(config.posicoes[el.id]||{}),escala};
+      el.style.transform='scale('+escala+')';
+    }else if(inicio){
+      const left=e.clientX-inicio.x,top=e.clientY-inicio.y;
+      config.posicoes[el.id]={...(config.posicoes[el.id]||{}),left,top};
+      el.style.position='fixed';el.style.left=left+'px';el.style.top=top+'px';
+      el.style.right='auto';el.style.bottom='auto';el.style.zIndex=36;
+    }
+  },true);
+  const soltar=e=>{ponteiros.delete(e.pointerId);
+    if(editandoControles)localStorage.setItem('oficina3d-config',JSON.stringify(config));};
+  el.addEventListener('pointerup',soltar,true);
+  el.addEventListener('pointercancel',soltar,true);
+}
+document.querySelectorAll('#botoes button').forEach(ligarArrasto);
+ligarArrasto(document.getElementById('analogico'));
+aplicarPosicoes();
 
 function atirar(){
   tocarSom('tiro',.55);
@@ -2046,7 +2121,7 @@ let jogoComecou=false;
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 37 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 38 · 23/12/2026</p>';
     const comecar=modo=>{modoJogo=modo;jogoComecou=true;tela.style.display='none';
       mostrarMissao(missaoTexto(),8);salvarProgresso(false);};
     document.getElementById('escolherMissao').onclick=()=>comecar('missao');
@@ -3012,6 +3087,8 @@ function quadro(agora){
       if(indiceEra===1&&z.vida>0&&tiro.m.position.distanceTo(
           z.p.grupo.position.clone().add(new THREE.Vector3(0,1.35,0)))<.95){
         z.vida-=34;acertou=true;efeitoImpacto(tiro.m.position,0x9be15d);
+        if(z.vida<=0&&z.p.grupo.rotation.x===0){z.p.grupo.rotation.x=-Math.PI/2;
+          moedas+=10;contadores.zumbis++;tocarSom('moeda',.6);atualizarStatus();}
         if(z.vida<=0)z.p.grupo.rotation.x=-Math.PI/2;
         break;
       }
