@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 40</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 41</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 40 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 41 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -103,17 +103,19 @@
 <div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button><button id="piloto" aria-label="Piloto automático">🤖</button><button id="telescopio" aria-label="Olhar pelo James Webb">🔭</button><button id="zoomMais" aria-label="Zoom mais">🔍➕</button><button id="zoomMenos" aria-label="Zoom menos">🔍➖</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
-<script src="sons/sons.js"></script>
 <script>
 window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 40 · 22/12/2026';
+const VERSAO_JOGO='Versão 41 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
 const renderer=Oficina3D.prepararRenderizador(canvas);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fc7e8);
 scene.fog=new THREE.Fog(0x9fc7e8,45,110);
@@ -992,15 +994,22 @@ const tiros=[];
 let somLigado=true,musicaFundo=null,jogoPausado=false,jogoComecou=false;
 const config=Object.assign({volMusica:.32,volEfeitos:.8,escalaBotoes:1,analogicoDireita:false,alturaControles:16},JSON.parse(localStorage.getItem('oficina3d-config')||'{}'));
 const audios={};
+let sonsCarregando=false;
+function carregarSons(){
+  if(window.SONS||sonsCarregando)return;sonsCarregando=true;
+  const s=document.createElement('script');s.src='sons/sons.js';
+  s.onload=()=>iniciarMusica();document.head.appendChild(s);
+}
+addEventListener('pointerdown',carregarSons);
 function tocarSom(nome,volume){
-  if(!somLigado)return;
+  if(!somLigado||!window.SONS)return;
   try{
     if(!audios[nome])audios[nome]=new Audio(SONS[nome]);
     const a=audios[nome].cloneNode();a.volume=Math.min(1,(volume||.8)*config.volEfeitos/.8);a.play().catch(()=>{});
   }catch(e){}
 }
 function iniciarMusica(){
-  if(musicaFundo||!somLigado)return;
+  if(musicaFundo||!somLigado||!window.SONS)return;
   try{musicaFundo=new Audio(SONS.musica);musicaFundo.loop=true;
     musicaFundo.volume=config.volMusica;musicaFundo.play().catch(()=>{musicaFundo=null;});}catch(e){}
 }
@@ -1086,7 +1095,7 @@ function abrirPause(){
   document.getElementById('missoesPause').innerHTML=
     missaoTexto()+'<br><br><b>🏆 Progresso</b><br>Conquistas: '+conquistas+' · Corpos explorados: '+explorados.size+
     '<br>🪙 Moedas: '+moedas+' · ❤️ Vida: '+Math.round(vida)+
-    '<br><br>Próximas ideias: pousar na Lua e em Marte (base com seu nome), '+
+     '<br>⚙️ Desempenho: '+fpsAtual+' FPS · resolução x'+renderer.getPixelRatio().toFixed(2)+'<br><br>Próximas ideias: pousar na Lua e em Marte (base com seu nome), '+
     'derrotar a nave mãe 🛸 (+200 moedas), atravessar o buraco de minhoca nas 3 eras, '+
     'observar galáxias no James Webb 🔭 e resgatar prisioneiros.';
 }
@@ -1245,6 +1254,19 @@ function ligarArrasto(el){
 document.querySelectorAll('#botoes button').forEach(ligarArrasto);
 ligarArrasto(document.getElementById('analogico'));
 aplicarPosicoes();
+
+
+// qualidade adaptativa: mede FPS e ajusta a resolução sozinho
+let fpsAtual=60,quadrosContados=0,inicioJanelaFps=performance.now();
+setInterval(()=>{
+  const agora=performance.now();
+  fpsAtual=Math.round(quadrosContados*1000/Math.max(1,agora-inicioJanelaFps));
+  quadrosContados=0;inicioJanelaFps=agora;
+  const atual=renderer.getPixelRatio();
+  if(fpsAtual<28&&atual>1)renderer.setPixelRatio(Math.max(1,atual-.25));
+  else if(fpsAtual>55&&atual<Math.min(devicePixelRatio||1,1.5))
+    renderer.setPixelRatio(Math.min(1.5,atual+.15));
+},2000);
 
 function atirar(){
   tocarSom('tiro',.55);
@@ -2124,7 +2146,7 @@ addEventListener('pointercancel',()=>{
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 40 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 41 · 23/12/2026</p>';
     const comecar=modo=>{modoJogo=modo;jogoComecou=true;tela.style.display='none';
       mostrarMissao(missaoTexto(),8);salvarProgresso(false);};
     document.getElementById('escolherMissao').onclick=()=>comecar('missao');
@@ -3359,7 +3381,7 @@ function quadro(agora){
     camera.lookAt(camera.position.clone().add(new THREE.Vector3(
       -Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))));
   }
-  renderer.render(scene,camera);
+  quadrosContados++;renderer.render(scene,camera);
 }
 requestAnimationFrame(quadro);
 </script></body></html>
