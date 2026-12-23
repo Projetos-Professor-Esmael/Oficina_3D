@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 34</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 35</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 34 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 35 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -103,12 +103,13 @@
 <div id="botoes"><button id="agachar" aria-label="Agachar">🧎</button><button id="faca" aria-label="Faca">🗡️</button><button id="entrar" aria-label="Entrar ou sair do veículo">🚪</button><button id="granada" aria-label="Granada">💣</button><button id="pular" aria-label="Pular">⬆️</button><button id="atirar" aria-label="Atirar">🔫</button><button id="camera" aria-label="Trocar câmera do veículo">📷</button><button id="navegar" aria-label="Destino no espaço">🧭</button><button id="turbo" aria-label="Impulso turbo de emergência">⚡</button><button id="girar" aria-label="Girar tela para horizontal">🔄</button><button id="piloto" aria-label="Piloto automático">🤖</button><button id="telescopio" aria-label="Olhar pelo James Webb">🔭</button><button id="zoomMais" aria-label="Zoom mais">🔍➕</button><button id="zoomMenos" aria-label="Zoom menos">🔍➖</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../src/oficina3d-core.js"></script>
+<script src="sons/sons.js"></script>
 <script>
 window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 34 · 22/12/2026';
+const VERSAO_JOGO='Versão 35 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -986,7 +987,33 @@ function pular(){if(noChao){vy=6.2;noChao=false;
   if(corpoPousado)velocidadeEspacial.addScaledVector(normalPouso,6.2);}}
 document.getElementById('pular').onclick=pular;
 const tiros=[];
+
+// ===== SONS DE VERDADE (Pixabay, créditos em sons/CREDITOS.md) =====
+let somLigado=true,musicaFundo=null;
+const audios={};
+function tocarSom(nome,volume){
+  if(!somLigado)return;
+  try{
+    if(!audios[nome])audios[nome]=new Audio(SONS[nome]);
+    const a=audios[nome].cloneNode();a.volume=volume||.8;a.play().catch(()=>{});
+  }catch(e){}
+}
+function iniciarMusica(){
+  if(musicaFundo||!somLigado)return;
+  try{musicaFundo=new Audio(SONS.musica);musicaFundo.loop=true;
+    musicaFundo.volume=.32;musicaFundo.play().catch(()=>{musicaFundo=null;});}catch(e){}
+}
+addEventListener('pointerdown',iniciarMusica,{once:false});
+const botaoSom=document.createElement('button');
+botaoSom.textContent='🔊';botaoSom.title='Som ligado/desligado';
+botaoSom.style.cssText='position:fixed;top:52px;right:10px;z-index:35;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(10,16,40,.75);font-size:22px';
+botaoSom.onclick=()=>{somLigado=!somLigado;botaoSom.textContent=somLigado?'🔊':'🔇';
+  if(musicaFundo){if(somLigado)musicaFundo.play().catch(()=>{});else musicaFundo.pause();}
+  if(somLigado)iniciarMusica();};
+document.body.appendChild(botaoSom);
+
 function atirar(){
+  tocarSom('tiro',.55);
   recuoArma=1;
   const direcao=new THREE.Vector3();
   camera.getWorldDirection(direcao);
@@ -1133,7 +1160,7 @@ function golpeFacao(){
     if(alvo.e.vida>0&&heroi.grupo.position.distanceTo(alvo.pos)<2.5){
       alvo.e.vida-=45;
       efeitoImpacto(alvo.pos.clone().add(new THREE.Vector3(0,1.2,0)),0xff4040);
-      if(alvo.e.vida<=0){moedas+=alvo.premio;
+      if(alvo.e.vida<=0){moedas+=alvo.premio;tocarSom('moeda',.7);
         if(alvo.e.p)alvo.e.p.grupo.rotation.x=-Math.PI/2;}
       atualizarStatus();
     }
@@ -1553,6 +1580,7 @@ function pacoteNovo(dt,agora){
   // passado: só mata e dinossauros na Terra (sem zumbis nem moradores)
   const noPassado=indiceEra===0;
   grupoPassado.visible=noPassado;
+  if(noPassado&&Math.random()<dt*.03)tocarSom('dinossauro',.65);
   if(noPassado){
     for(const d of dinos){d.angulo+=dt*d.vel;
       d.g.position.x=Math.cos(d.angulo)*d.raio;
@@ -1588,7 +1616,7 @@ function pacoteNovo(dt,agora){
   // missões: primeira visita a cada corpo rende moedas e conquista
   if(corpoPousado&&!explorados.has(corpoPousado.nome)){
     explorados.add(corpoPousado.nome);conquistas++;
-    const premio=50+conquistas*10;moedas+=premio;atualizarStatus();
+    const premio=50+conquistas*10;moedas+=premio;tocarSom('moeda',.8);atualizarStatus();
     const placar=document.getElementById('placar');
     if(placar)placar.textContent='🏆 Missão cumprida: explorar '+
       corpoPousado.nome+'! +'+premio+' moedas · Conquistas: '+conquistas;
