@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 35</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 36</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 35 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 36 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -109,7 +109,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 35 · 22/12/2026';
+const VERSAO_JOGO='Versão 36 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -989,19 +989,20 @@ document.getElementById('pular').onclick=pular;
 const tiros=[];
 
 // ===== SONS DE VERDADE (Pixabay, créditos em sons/CREDITOS.md) =====
-let somLigado=true,musicaFundo=null;
+let somLigado=true,musicaFundo=null,jogoPausado=false;
+const config=Object.assign({volMusica:.32,volEfeitos:.8,escalaBotoes:1,analogicoDireita:false,alturaControles:16},JSON.parse(localStorage.getItem('oficina3d-config')||'{}'));
 const audios={};
 function tocarSom(nome,volume){
   if(!somLigado)return;
   try{
     if(!audios[nome])audios[nome]=new Audio(SONS[nome]);
-    const a=audios[nome].cloneNode();a.volume=volume||.8;a.play().catch(()=>{});
+    const a=audios[nome].cloneNode();a.volume=Math.min(1,(volume||.8)*config.volEfeitos/.8);a.play().catch(()=>{});
   }catch(e){}
 }
 function iniciarMusica(){
   if(musicaFundo||!somLigado)return;
   try{musicaFundo=new Audio(SONS.musica);musicaFundo.loop=true;
-    musicaFundo.volume=.32;musicaFundo.play().catch(()=>{musicaFundo=null;});}catch(e){}
+    musicaFundo.volume=config.volMusica;musicaFundo.play().catch(()=>{musicaFundo=null;});}catch(e){}
 }
 addEventListener('pointerdown',iniciarMusica,{once:false});
 const botaoSom=document.createElement('button');
@@ -1011,6 +1012,98 @@ botaoSom.onclick=()=>{somLigado=!somLigado;botaoSom.textContent=somLigado?'🔊'
   if(musicaFundo){if(somLigado)musicaFundo.play().catch(()=>{});else musicaFundo.pause();}
   if(somLigado)iniciarMusica();};
 document.body.appendChild(botaoSom);
+
+
+// ===== PAUSE: configurações, controles, progresso e missões =====
+function aplicarConfig(){
+  localStorage.setItem('oficina3d-config',JSON.stringify(config));
+  const botoes=document.getElementById('botoes'),ana=document.getElementById('analogico');
+  if(botoes){botoes.style.transform='scale('+config.escalaBotoes+')';
+    botoes.style.transformOrigin='bottom right';
+    botoes.style.bottom=config.alturaControles+'px';
+    botoes.style.right=config.analogicoDireita?'auto':'12px';
+    botoes.style.left=config.analogicoDireita?'12px':'auto';}
+  if(ana){ana.style.bottom=config.alturaControles+'px';
+    ana.style.left=config.analogicoDireita?'auto':'16px';
+    ana.style.right=config.analogicoDireita?'16px':'auto';}
+  if(musicaFundo)musicaFundo.volume=config.volMusica;
+}
+function estadoProgresso(){
+  return {jogo:'Oficina3D Metal Slug',versao:36,data:new Date().toISOString(),
+    vida,moedas,granadas,conquistas,explorados:[...explorados],
+    era:indiceEra,posicao:heroi.grupo.position.toArray(),config};
+}
+function aplicarProgresso(d){
+  if(!d||d.jogo!=='Oficina3D Metal Slug')throw new Error('arquivo inválido');
+  vida=d.vida??100;moedas=d.moedas??0;granadas=d.granadas??5;
+  conquistas=d.conquistas??0;explorados.clear();
+  (d.explorados||[]).forEach(x=>explorados.add(x));
+  if(Array.isArray(d.posicao))heroi.grupo.position.fromArray(d.posicao);
+  if(d.config)Object.assign(config,d.config);
+  aplicarConfig();atualizarStatus();
+}
+function salvarProgresso(manual){
+  localStorage.setItem('oficina3d-progresso',JSON.stringify(estadoProgresso()));
+  if(manual)alert('💾 Progresso salvo neste aparelho!');
+}
+setInterval(()=>{if(jogoComecou)salvarProgresso(false);},8000);
+const painelPause=document.createElement('div');
+painelPause.style.cssText='position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(4,10,24,.72)';
+painelPause.innerHTML=`<div style="background:#10233f;color:#fff;border-radius:18px;padding:18px;width:min(92vw,430px);max-height:92vh;overflow:auto;font-family:system-ui">
+<h2 style="margin:0 0 10px">⏸️ Pausa e configurações</h2>
+<label>🎵 Volume da música <input id="cfgMusica" type="range" min="0" max="100" style="width:100%"></label>
+<label>🔊 Volume dos efeitos <input id="cfgEfeitos" type="range" min="0" max="100" style="width:100%"></label>
+<label>🎮 Tamanho dos botões <input id="cfgBotoes" type="range" min="70" max="130" style="width:100%"></label>
+<label>↕️ Altura dos controles <input id="cfgAltura" type="range" min="4" max="90" style="width:100%"></label>
+<label style="display:block;margin:8px 0"><input id="cfgLado" type="checkbox"> Analógico do lado direito (canhoto)</label>
+<div id="missoesPause" style="background:rgba(255,255,255,.1);border-radius:12px;padding:10px;margin:10px 0"></div>
+<button id="btnSalvar" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">💾 Salvar progresso</button>
+<button id="btnBackup" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">⬇️ Baixar backup JSON</button>
+<button id="btnImportar" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">⬆️ Importar backup JSON</button>
+<input id="arquivoBackup" type="file" accept=".json,application/json" style="display:none">
+<button id="btnContinuar" style="width:100%;padding:14px;margin:8px 0 0;border-radius:12px;border:0;font-size:18px;background:#37d67a;font-weight:bold">▶️ Continuar jogando</button>
+</div>`;
+document.body.appendChild(painelPause);
+const botaoPause=document.createElement('button');
+botaoPause.textContent='⏸️';botaoPause.title='Pausa e configurações';
+botaoPause.style.cssText='position:fixed;top:104px;right:10px;z-index:35;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(10,16,40,.75);font-size:20px';
+document.body.appendChild(botaoPause);
+function abrirPause(){
+  jogoPausado=true;painelPause.style.display='flex';
+  document.getElementById('cfgMusica').value=config.volMusica*100;
+  document.getElementById('cfgEfeitos').value=config.volEfeitos*100;
+  document.getElementById('cfgBotoes').value=config.escalaBotoes*100;
+  document.getElementById('cfgAltura').value=config.alturaControles;
+  document.getElementById('cfgLado').checked=config.analogicoDireita;
+  document.getElementById('missoesPause').innerHTML=
+    '<b>🏆 Missões</b><br>Conquistas: '+conquistas+' · Corpos explorados: '+explorados.size+
+    '<br>🪙 Moedas: '+moedas+' · ❤️ Vida: '+Math.round(vida)+
+    '<br><br>Próximas ideias: pousar na Lua e em Marte (base com seu nome), '+
+    'derrotar a nave mãe 🛸 (+200 moedas), atravessar o buraco de minhoca nas 3 eras, '+
+    'observar galáxias no James Webb 🔭 e resgatar prisioneiros.';
+}
+botaoPause.onclick=abrirPause;
+document.getElementById('btnContinuar').onclick=()=>{
+  painelPause.style.display='none';jogoPausado=false;salvarProgresso(false);};
+document.getElementById('cfgMusica').oninput=e=>{config.volMusica=e.target.value/100;aplicarConfig();iniciarMusica();};
+document.getElementById('cfgEfeitos').oninput=e=>{config.volEfeitos=e.target.value/100;aplicarConfig();tocarSom('moeda',.8);};
+document.getElementById('cfgBotoes').oninput=e=>{config.escalaBotoes=e.target.value/100;aplicarConfig();};
+document.getElementById('cfgAltura').oninput=e=>{config.alturaControles=+e.target.value;aplicarConfig();};
+document.getElementById('cfgLado').onchange=e=>{config.analogicoDireita=e.target.checked;aplicarConfig();};
+document.getElementById('btnSalvar').onclick=()=>salvarProgresso(true);
+document.getElementById('btnBackup').onclick=()=>{
+  const blob=new Blob([JSON.stringify(estadoProgresso(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='backup-oficina3d.json';a.click();URL.revokeObjectURL(a.href);};
+document.getElementById('btnImportar').onclick=()=>document.getElementById('arquivoBackup').click();
+document.getElementById('arquivoBackup').onchange=async e=>{
+  try{aplicarProgresso(JSON.parse(await e.target.files[0].text()));
+    salvarProgresso(false);alert('✅ Backup importado! Continue de onde parou.');}
+  catch(err){alert('⚠️ Esse arquivo não é um backup válido do jogo.');}};
+aplicarConfig();
+// continuar de onde parou: restaura o progresso salvo neste aparelho
+try{const salvo=localStorage.getItem('oficina3d-progresso');
+  if(salvo)setTimeout(()=>aplicarProgresso(JSON.parse(salvo)),1500);}catch(e){}
 
 function atirar(){
   tocarSom('tiro',.55);
@@ -1903,7 +1996,7 @@ let anterior=performance.now();
 function quadro(agora){
   requestAnimationFrame(quadro);
   const dtBruto=Math.min(.05,(agora-anterior)/1000);anterior=agora;
-  const dt=jogoComecou?dtBruto:0; // carregando ecossistema: mundo parado
+  const dt=(jogoComecou&&!jogoPausado)?dtBruto:0; // carregando ecossistema: mundo parado
   // movimento relativo à câmera: frente é para onde a câmera olha
   let frente=(teclas.KeyW||teclas.ArrowUp?1:0)-(teclas.KeyS||teclas.ArrowDown?1:0)-analogico.y;
   let lado=(teclas.KeyD||teclas.ArrowRight?1:0)-(teclas.KeyA||teclas.ArrowLeft?1:0)+analogico.x;
