@@ -26,3 +26,16 @@ Baseada em práticas de jogos web profissionais (Three.js/mobile), aplicada ao G
 HTML/CSS/JavaScript, WebGL (Three.js), WebAssembly (.wasm) para física pesada
 no futuro, JSON para dados/backup, MP3/Opus para áudio, WebP/AVIF para imagem,
 glTF/GLB para modelos 3D. Sem servidor: tudo roda no aparelho do jogador.
+
+## Métodos dos jogos similares incorporados
+- **GTA (mundo aberto)**: cidade em células com LOD/streaming, minimapa com
+  jogador/inimigos/objetivo, marcador de missão (waypoint), ciclo dia/noite e
+  clima rodando com ou sem missão ativa, missões em marcador no mundo.
+- **No Man's Sky (espaço)**: mundo determinístico por semente (mesma
+  coordenada, mesmo mundo, sem salvar o mapa), biomas por regras, transição
+  planeta↔espaço sem tela de carregamento, descobertas registradas.
+- **Outer Wilds (sistema solar)**: gravidade gentil e estável (só o corpo
+  dominante puxa), diário de bordo das descobertas, progressão por
+  conhecimento e liberdades conquistadas.
+- **Metal Slug / Black (ação)**: câmera livre atrás do ombro, tiro com recuo,
+  resgate de prisioneiros, granadas, veículos e chefão (nave mãe).

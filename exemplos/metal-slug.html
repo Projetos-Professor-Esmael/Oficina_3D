@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 43</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 44</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 43 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 44 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -108,7 +108,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 43 · 22/12/2026';
+const VERSAO_JOGO='Versão 44 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1095,7 +1095,7 @@ function abrirPause(){
   document.getElementById('missoesPause').innerHTML=
     missaoTexto()+'<br><br><b>🏆 Progresso</b><br>Conquistas: '+conquistas+' · Corpos explorados: '+explorados.size+
     '<br>🪙 Moedas: '+moedas+' · ❤️ Vida: '+Math.round(vida)+
-     '<br>⚙️ Desempenho: '+fpsAtual+' FPS · resolução x'+renderer.getPixelRatio().toFixed(2)+'<br><br>Próximas ideias: pousar na Lua e em Marte (base com seu nome), '+
+      '<br>📓 Diário de bordo: '+(explorados.size?[...explorados].join(', '):'nenhuma descoberta ainda')+'<br>⚙️ Desempenho: '+fpsAtual+' FPS · resolução x'+renderer.getPixelRatio().toFixed(2)+'<br><br>Próximas ideias: pousar na Lua e em Marte (base com seu nome), '+
     'derrotar a nave mãe 🛸 (+200 moedas), atravessar o buraco de minhoca nas 3 eras, '+
     'observar galáxias no James Webb 🔭 e resgatar prisioneiros.';
 }
@@ -1267,6 +1267,33 @@ setInterval(()=>{
   else if(fpsAtual>55&&atual<Math.min(devicePixelRatio||1,1.5))
     renderer.setPixelRatio(Math.min(1.5,atual+.15));
 },2000);
+
+
+// ===== Minimapa estilo GTA + diário de bordo estilo Outer Wilds =====
+const minimapa=document.createElement('canvas');
+minimapa.width=minimapa.height=116;
+minimapa.style.cssText='position:fixed;left:12px;bottom:150px;z-index:6;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(8,30,20,.82);pointer-events:none';
+document.body.appendChild(minimapa);
+setInterval(()=>{
+  if(!jogoComecou||document.body.classList.contains('observador'))return;
+  const ctx=minimapa.getContext('2d'),S=116/340;
+  ctx.clearRect(0,0,116,116);
+  ctx.fillStyle='rgba(70,140,90,.9)';ctx.fillRect(8,8,100,100);
+  ctx.strokeStyle='rgba(255,255,255,.35)';
+  for(let i=0;i<=10;i++){ctx.beginPath();ctx.moveTo(8+i*10,8);ctx.lineTo(8+i*10,108);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(8,8+i*10);ctx.lineTo(108,8+i*10);ctx.stroke();}
+  const px=x=>58+x*S,pz=z=>58+z*S;
+  ctx.fillStyle='#ff4040';
+  for(const z of zumbis)if(z.vida>0){ctx.beginPath();ctx.arc(px(z.p.grupo.position.x),pz(z.p.grupo.position.z),2.4,0,7);ctx.fill();}
+  // objetivo da missão: mochila no parque central até a missão 5
+  if(modoJogo==='missao'&&missaoAtual<=5){
+    ctx.fillStyle='#ffd93c';ctx.beginPath();ctx.arc(px(0),pz(0),4.5,0,7);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.stroke();
+  }
+  ctx.fillStyle='#fff';ctx.beginPath();
+  ctx.arc(px(heroi.grupo.position.x),pz(heroi.grupo.position.z),4,0,7);ctx.fill();
+  ctx.strokeStyle='#123';ctx.stroke();
+},250);
 
 function atirar(){
   tocarSom('tiro',.55);
@@ -2146,7 +2173,7 @@ addEventListener('pointercancel',()=>{
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 43 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 44 · 23/12/2026</p>';
     const comecar=async modo=>{
       // tela cheia + horizontal, como jogo profissional
       try{await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){}
