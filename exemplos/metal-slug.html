@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 38</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 39</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 38 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 39 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -109,7 +109,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 38 · 22/12/2026';
+const VERSAO_JOGO='Versão 39 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -989,7 +989,7 @@ document.getElementById('pular').onclick=pular;
 const tiros=[];
 
 // ===== SONS DE VERDADE (Pixabay, créditos em sons/CREDITOS.md) =====
-let somLigado=true,musicaFundo=null,jogoPausado=false;
+let somLigado=true,musicaFundo=null,jogoPausado=false,jogoComecou=false;
 const config=Object.assign({volMusica:.32,volEfeitos:.8,escalaBotoes:1,analogicoDireita:false,alturaControles:16},JSON.parse(localStorage.getItem('oficina3d-config')||'{}'));
 const audios={};
 function tocarSom(nome,volume){
@@ -1050,6 +1050,7 @@ function salvarProgresso(manual){
   if(manual)alert('💾 Progresso salvo neste aparelho!');
 }
 setInterval(()=>{if(jogoComecou)salvarProgresso(false);},8000);
+const botaoPronto=document.createElement('button');
 const painelPause=document.createElement('div');
 painelPause.style.cssText='position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(4,10,24,.72)';
 painelPause.innerHTML=`<div style="background:#10233f;color:#fff;border-radius:18px;padding:18px;width:min(92vw,430px);max-height:92vh;overflow:auto;font-family:system-ui">
@@ -1193,7 +1194,6 @@ function aplicarPosicoes(){
   }
 }
 let editandoControles=false;
-const botaoPronto=document.createElement('button');
 botaoPronto.textContent='✅ Pronto';botaoPronto.style.cssText=
  'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:46;display:none;'+
  'padding:14px 28px;border-radius:999px;border:0;background:#37d67a;font-size:18px;font-weight:bold';
@@ -2104,7 +2104,6 @@ addEventListener('pointerup',()=>{
 addEventListener('pointercancel',()=>{
   segurandoPulo=false;segurandoTiro=false;segurandoTurbo=false;
 });
-let jogoComecou=false;
 (function carregarEcossistema(){
   const etapas=['Preparando San Andreas...','Acendendo o Sol...',
     'Colocando os planetas em órbita...','Soltando os animais...',
@@ -2121,7 +2120,7 @@ let jogoComecou=false;
       'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
       '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
       '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
-      '<p style="opacity:.8">Versão 38 · 23/12/2026</p>';
+      '<p style="opacity:.8">Versão 39 · 23/12/2026</p>';
     const comecar=modo=>{modoJogo=modo;jogoComecou=true;tela.style.display='none';
       mostrarMissao(missaoTexto(),8);salvarProgresso(false);};
     document.getElementById('escolherMissao').onclick=()=>comecar('missao');
