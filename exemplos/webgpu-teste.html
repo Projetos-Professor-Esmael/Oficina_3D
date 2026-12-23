@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste WebGPU — Oficina 3D</title>
+<style>body{margin:0;background:#0b1020;color:#fff;font-family:sans-serif}
+#info{position:fixed;top:12px;left:12px;background:rgba(0,0,0,.55);
+padding:10px 14px;border-radius:12px;z-index:2}</style></head><body>
+<div id="info">Carregando WebGPU...</div>
+<script type="importmap">{"imports":{
+"three":"https://unpkg.com/three@0.180.0/build/three.webgpu.js",
+"three/addons/":"https://unpkg.com/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const info=document.getElementById('info');
+const temWebGPU=!!navigator.gpu;
+const renderer=new THREE.WebGPURenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87b5e0);
+const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.6,5);
+scene.add(new THREE.HemisphereLight(0xffffff,0x446644,1.2));
+const sol=new THREE.DirectionalLight(0xffffff,2);
+sol.position.set(3,6,4);scene.add(sol);
+const chao=new THREE.Mesh(new THREE.CircleGeometry(6,40),
+  new THREE.MeshStandardMaterial({color:0x58a05c}));
+chao.rotation.x=-Math.PI/2;scene.add(chao);
+let mixer=null;
+new GLTFLoader().load('https://raw.githubusercontent.com/KayKit-Game-Assets/'+
+'KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/'+
+'addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb',g=>{
+  scene.add(g.scene);
+  mixer=new THREE.AnimationMixer(g.scene);
+  const clip=g.animations.find(c=>c.name==='Walking_A')||g.animations[0];
+  if(clip)mixer.clipAction(clip).play();
+  info.textContent=temWebGPU?'✅ WebGPU ativo no seu aparelho — Knight andando':
+    '⚠️ Sem WebGPU aqui: rodando no modo reserva';
+});
+await renderer.init();
+const relogio=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  if(mixer)mixer.update(relogio.getDelta());
+  renderer.render(scene,camera);
+});
+</script></body></html>
