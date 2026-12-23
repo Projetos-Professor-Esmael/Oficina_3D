@@ -79,6 +79,26 @@
   user-select:none;-webkit-user-select:none}
  #bola{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;
   background:rgba(255,255,255,.9)}
+
+ /* ===== Sistema de design: aventura estilizada ensolarada ===== */
+ :root{--azul:#123a6b;--dourado:#ffd93c;--verde:#37d67a;--perigo:#ff4757}
+ #hud{background:linear-gradient(160deg,rgba(10,32,58,.88),rgba(8,20,40,.82));
+  border:1.5px solid rgba(255,217,60,.45);border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,20,50,.35);backdrop-filter:blur(6px)}
+ #botoes button{background:linear-gradient(180deg,#ffffff,#e8f2fb);
+  border:2px solid rgba(18,58,107,.18);
+  box-shadow:0 6px 16px rgba(0,25,60,.35),inset 0 -3px 0 rgba(18,58,107,.15)}
+ #botoes button:active{background:linear-gradient(180deg,#ffe97a,#ffd93c)}
+ #botoes button.ativo{background:linear-gradient(180deg,#8ff0b3,#37d67a)}
+ #analogico{background:radial-gradient(circle,rgba(255,255,255,.14),rgba(18,58,107,.28));
+  border:2.5px solid rgba(255,255,255,.75);box-shadow:0 8px 24px rgba(0,25,60,.3)}
+ #bola{background:radial-gradient(circle at 35% 30%,#fff,#cfe4f7);
+  box-shadow:0 4px 12px rgba(0,25,60,.4)}
+ #navegacao{background:linear-gradient(160deg,rgba(10,32,58,.9),rgba(8,20,40,.85));
+  border:1.5px solid rgba(255,217,60,.5);box-shadow:0 8px 22px rgba(0,20,50,.35)}
+ .barraVida{border-radius:999px;height:9px}
+ #carregando{background:radial-gradient(circle at 50% 30%,#1d5fa8,#071a38 58%,#02030d 85%)}
+ #mira{color:var(--dourado);text-shadow:0 0 8px rgba(0,0,0,.8)}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
@@ -126,7 +146,7 @@ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.08;
+renderer.toneMappingExposure=1.12;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9fc7e8);
 scene.fog=new THREE.Fog(0x9fc7e8,45,110);
@@ -1502,6 +1522,31 @@ function passoZumbi(dx,dz,velocidade,dt){
   const v=new Float64Array(motorWasm.mem.buffer,ptr,3);
   return {x:v[0],z:v[1],distancia:v[2]};
 }
+
+
+// ===== Passe de design em todos os objetos =====
+// Mesma linguagem em predios, veiculos, foguete, mochila, planetas,
+// James Webb e atores: material fosco ensolarado, cor viva controlada,
+// vermelho reservado ao perigo e dourado ao objetivo (nao alterados).
+function passeDeDesign(raiz){
+  raiz.traverse(o=>{
+    if(!o.isMesh||o.userData.designFeito)return;
+    o.userData.designFeito=true;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of mats){
+      if(!m||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))continue;
+      m.roughness=Math.max(.5,Math.min(.92,m.roughness==null?.75:m.roughness));
+      m.metalness=Math.min(.35,m.metalness||0);
+      if(m.color){
+        const hsl={};m.color.getHSL(hsl);
+        m.color.setHSL(hsl.h,Math.min(.85,hsl.s*1.1),
+          Math.max(.12,Math.min(.88,hsl.l)));
+      }
+    }
+  });
+}
+passeDeDesign(scene);
+setInterval(()=>passeDeDesign(scene),2500); // pega modelos que chegam depois
 
 function atirar(){
   tocarSom('tiro',.55);
