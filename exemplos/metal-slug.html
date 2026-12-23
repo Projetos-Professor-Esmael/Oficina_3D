@@ -82,7 +82,7 @@
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud">
- <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 36</span>
+ <div id="hudCabecalho"><b>🎮 San Andreas — mundo aberto</b> <span id="versaoHud" style="opacity:.75;font-size:11px">Versão 37</span>
  <button id="recolher" aria-label="Recolher orientações">▾</button></div>
  <div id="hudTexto">
  📱 <b>No celular:</b> analógico esquerdo anda para qualquer lado (empurre até o fim para correr)<br>
@@ -93,7 +93,7 @@
  </div>
  <span id="placar">Zumbis: 10</span> · <span id="status">❤️ 100 · 💣 5 · 🪙 0</span>
 </div>
-<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 36 · 22/12/2026</div>
+<div id="eraAtual" style="position:fixed;top:calc(142px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:rgba(10,16,40,.82);color:#ffd93c;font-weight:bold;padding:5px 14px;border-radius:999px;font-size:15px;pointer-events:none;display:none;white-space:nowrap">🌀 PRESENTE · 2026</div><div id="faixaEra" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none"><div id="faixaEraTexto" style="background:rgba(20,10,60,.88);color:#fff;font-size:clamp(21px,6vw,30px);font-weight:bold;text-align:center;padding:22px 26px;max-width:min(88vw,560px);box-sizing:border-box;border-radius:18px;border:3px solid #9d6bff"></div></div><div id="carregando"><h1>🌌 Carregando ecossistema...</h1><div id="versaoJogo" style="font-size:19px;color:#ffd93c;font-weight:bold">Versão 37 · 22/12/2026</div>
 <div id="barraFundo"><div id="barra"></div></div>
 <div id="percentual">0%</div><div id="etapa">Preparando San Andreas...</div>
 <div style="opacity:.65;font-size:13px">Toque para começar agora</div></div>
@@ -109,7 +109,7 @@ window.addEventListener('error',e=>{
   document.getElementById('hud').innerHTML='⚠️ Erro ao carregar o mundo: '+e.message+
    '<br>Recarregue a página. Se continuar, mande captura desta mensagem.';
 });
-const VERSAO_JOGO='Versão 36 · 22/12/2026';
+const VERSAO_JOGO='Versão 37 · 22/12/2026';
 document.getElementById('versaoHud').textContent=VERSAO_JOGO.split(' · ')[0];
 document.getElementById('versaoJogo').textContent=VERSAO_JOGO;
 const canvas=document.getElementById('c');
@@ -1031,7 +1031,7 @@ function aplicarConfig(){
 function estadoProgresso(){
   return {jogo:'Oficina3D Metal Slug',versao:36,data:new Date().toISOString(),
     vida,moedas,granadas,conquistas,explorados:[...explorados],
-    era:indiceEra,posicao:heroi.grupo.position.toArray(),config};
+    era:indiceEra,modoJogo,missaoAtual,contadores,posicao:heroi.grupo.position.toArray(),config};
 }
 function aplicarProgresso(d){
   if(!d||d.jogo!=='Oficina3D Metal Slug')throw new Error('arquivo inválido');
@@ -1040,6 +1040,9 @@ function aplicarProgresso(d){
   (d.explorados||[]).forEach(x=>explorados.add(x));
   if(Array.isArray(d.posicao))heroi.grupo.position.fromArray(d.posicao);
   if(d.config)Object.assign(config,d.config);
+  if(d.modoJogo)modoJogo=d.modoJogo;
+  if(d.missaoAtual)missaoAtual=d.missaoAtual;
+  if(d.contadores)Object.assign(contadores,d.contadores);
   aplicarConfig();atualizarStatus();
 }
 function salvarProgresso(manual){
@@ -1076,7 +1079,7 @@ function abrirPause(){
   document.getElementById('cfgAltura').value=config.alturaControles;
   document.getElementById('cfgLado').checked=config.analogicoDireita;
   document.getElementById('missoesPause').innerHTML=
-    '<b>🏆 Missões</b><br>Conquistas: '+conquistas+' · Corpos explorados: '+explorados.size+
+    missaoTexto()+'<br><br><b>🏆 Progresso</b><br>Conquistas: '+conquistas+' · Corpos explorados: '+explorados.size+
     '<br>🪙 Moedas: '+moedas+' · ❤️ Vida: '+Math.round(vida)+
     '<br><br>Próximas ideias: pousar na Lua e em Marte (base com seu nome), '+
     'derrotar a nave mãe 🛸 (+200 moedas), atravessar o buraco de minhoca nas 3 eras, '+
@@ -1104,6 +1107,65 @@ aplicarConfig();
 // continuar de onde parou: restaura o progresso salvo neste aparelho
 try{const salvo=localStorage.getItem('oficina3d-progresso');
   if(salvo)setTimeout(()=>aplicarProgresso(JSON.parse(salvo)),1500);}catch(e){}
+
+
+// ===== MODO MISSÃO: liberdades conquistadas, recompensa a cada 5 =====
+let modoJogo='livre',missaoAtual=1;
+const contadores={zumbis:0,rebeldes:0,prisioneiros:0};
+const MISSOES=[
+ {titulo:'Limpar a praça',desc:'Derrote 5 zumbis em San Andreas',feita:()=>contadores.zumbis>=5},
+ {titulo:'Resgate',desc:'Resgate 1 prisioneiro amarrado',feita:()=>contadores.prisioneiros>=1},
+ {titulo:'Primeiro tesouro',desc:'Junte 100 moedas',feita:()=>moedas>=100},
+ {titulo:'Patrulha rebelde',desc:'Derrote 3 rebeldes',feita:()=>contadores.rebeldes>=3},
+ {titulo:'Asas da liberdade',desc:'Pegue a mochila a jato no parque central e voe',feita:()=>temMochila&&voando,
+  recompensa:'🚀 LIBERDADE CONQUISTADA: sair da Terra liberado!'},
+ {titulo:'Primeiro passo',desc:'Pouse na Lua',feita:()=>explorados.has('Lua')},
+ {titulo:'Planeta vermelho',desc:'Pouse em Marte',feita:()=>explorados.has('Marte')},
+ {titulo:'Olhos do universo',desc:'Observe pelo telescópio James Webb 🔭',feita:()=>noObservadorWebb},
+ {titulo:'Dobrar o tempo',desc:'Atravesse o buraco de minhoca',feita:()=>indiceEra!==1},
+ {titulo:'Defensor da Terra',desc:'Derrote a nave mãe alienígena 🛸',feita:()=>vidaNaveMae<=0,
+  recompensa:'🛡️ LIBERDADE CONQUISTADA: bases na Lua e em Marte liberadas!'},
+ {titulo:'Explorador',desc:'Pouse em 5 corpos celestes',feita:()=>explorados.size>=5},
+ {titulo:'Terra dos dinossauros',desc:'Visite o passado de 65 milhões de anos',feita:()=>indiceEra===0},
+ {titulo:'Cidade do futuro',desc:'Visite o futuro de 3026',feita:()=>indiceEra===2},
+ {titulo:'Galáxias profundas',desc:'Chegue às Galáxias Profundas 🌌',feita:()=>heroi.grupo.position.length()>9000},
+ {titulo:'Fim do sistema',desc:'Pouse em Plutão',feita:()=>explorados.has('Plutão'),
+  recompensa:'👑 LIBERDADE TOTAL: você é o explorador supremo!'},
+];
+const avisoMissao=document.createElement('div');
+avisoMissao.style.cssText='position:fixed;top:150px;left:50%;transform:translateX(-50%);z-index:34;background:rgba(8,18,38,.88);color:#fff;padding:10px 18px;border-radius:999px;font-size:15px;display:none;text-align:center;max-width:92vw';
+document.body.appendChild(avisoMissao);
+let avisoMissaoAte=0;
+function mostrarMissao(texto,segundos){
+  avisoMissao.innerHTML=texto;avisoMissao.style.display='block';
+  avisoMissaoAte=performance.now()+(segundos||6)*1000;
+}
+function missaoTexto(){
+  if(modoJogo!=='missao')return '🌍 Mundo livre: tudo liberado';
+  const m=MISSOES[missaoAtual-1];
+  if(!m)return '👑 Todas as missões completas!';
+  return '🎯 Missão '+missaoAtual+'/15 — <b>'+m.titulo+'</b>: '+m.desc;
+}
+setInterval(()=>{
+  if(avisoMissaoAte&&performance.now()>avisoMissaoAte){avisoMissao.style.display='none';avisoMissaoAte=0;}
+  if(modoJogo!=='missao'||jogoPausado)return;
+  const m=MISSOES[missaoAtual-1];if(!m)return;
+  // liberdade trancada: sair da Terra só depois da missão 5
+  if(missaoAtual<=5&&heroi.grupo.position.y>150){
+    heroi.grupo.position.y=150;
+    mostrarMissao('🔒 Complete a <b>Missão 5</b> para conquistar a liberdade de sair da Terra!',4);
+  }
+  if(m.feita()){
+    const premio=missaoAtual%5===0?200:50;
+    moedas+=premio;tocarSom('moeda',.9);
+    let texto='✅ <b>Missão '+missaoAtual+' completa!</b> +'+premio+' moedas';
+    if(m.recompensa)texto+='<br>'+m.recompensa;
+    missaoAtual++;atualizarStatus();salvarProgresso(false);
+    const proxima=MISSOES[missaoAtual-1];
+    if(proxima)texto+='<br>'+missaoTexto();
+    mostrarMissao(texto,9);
+  }
+},1000);
 
 function atirar(){
   tocarSom('tiro',.55);
@@ -1975,9 +2037,20 @@ let jogoComecou=false;
     'Ecossistema pronto!'];
   const inicio=performance.now(),duracao=30000;
   const tela=document.getElementById('carregando');
+  let escolhaMostrada=false;
   function terminar(){
-    if(jogoComecou)return;jogoComecou=true;
-    tela.style.display='none';
+    if(jogoComecou||escolhaMostrada)return;escolhaMostrada=true;
+    tela.innerHTML='<h1>🎮 Como você quer jogar?</h1>'+
+      '<p style="max-width:520px">No <b>Modo Missão</b>, as liberdades são conquistadas: '+
+      'sair da Terra só depois da Missão 5, e a cada 5 missões uma recompensa grande. '+
+      'No <b>Mundo Livre</b>, tudo está liberado desde o início.</p>'+
+      '<button id="escolherMissao" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#37d67a;font-weight:bold">🎯 Modo Missão</button>'+
+      '<button id="escolherLivre" style="padding:16px 26px;font-size:20px;border-radius:16px;border:0;background:#ffd93c;font-weight:bold">🌍 Mundo Livre</button>'+
+      '<p style="opacity:.8">Versão 37 · 23/12/2026</p>';
+    const comecar=modo=>{modoJogo=modo;jogoComecou=true;tela.style.display='none';
+      mostrarMissao(missaoTexto(),8);salvarProgresso(false);};
+    document.getElementById('escolherMissao').onclick=()=>comecar('missao');
+    document.getElementById('escolherLivre').onclick=()=>comecar('livre');
   }
   tela.addEventListener('pointerdown',terminar);
   (function passo(){
@@ -2747,7 +2820,7 @@ function quadro(agora){
     }
     if(veiculoAtual&&Math.abs(veiculoAtual.velocidade)>4.5&&
        veiculoAtual.obj.grupo.position.distanceTo(z.p.grupo.position)<2.6){
-      z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;atualizarStatus();
+      z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;contadores.zumbis++;contadores.zumbis++;atualizarStatus();
     }
   }
   const placar=document.getElementById('placar');
@@ -2775,7 +2848,7 @@ function quadro(agora){
     }
     if(veiculoAtual&&Math.abs(veiculoAtual.velocidade)>4.5&&
        veiculoAtual.obj.grupo.position.distanceTo(rebelde.p.grupo.position)<2.6){
-      rebelde.vida=0;moedas+=15;atualizarStatus();
+      rebelde.vida=0;moedas+=15;contadores.rebeldes++;atualizarStatus();
     }
   }
   for(const prisioneiro of prisioneiros){
@@ -2784,7 +2857,7 @@ function quadro(agora){
       prisioneiro.p.animador.atualizar(dt,{acao:'amarrado'});
       if(heroi.grupo.position.distanceTo(prisioneiro.p.grupo.position)<2.1&&!veiculoAtual){
         prisioneiro.resgatado=true;prisioneiro.tempo=4;
-        moedas+=50;granadas+=2;vida=Math.min(100,vida+30);atualizarStatus();
+        moedas+=50;contadores.prisioneiros++;granadas+=2;vida=Math.min(100,vida+30);atualizarStatus();
       }
     }else if(prisioneiro.tempo>0){
       prisioneiro.tempo-=dt;
@@ -2921,7 +2994,7 @@ function quadro(agora){
     if(granada.m.position.y<=.18||granada.tempo>2.2){
       for(const z of zumbis){
         if(indiceEra===1&&z.vida>0&&granada.m.position.distanceTo(z.p.grupo.position)<4.6){
-          z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;
+          z.vida=0;z.p.grupo.rotation.x=-Math.PI/2;moedas+=10;contadores.zumbis++;
         }
       }
       const explosao=new THREE.Mesh(new THREE.SphereGeometry(1.7,18,14),
@@ -2947,7 +3020,7 @@ function quadro(agora){
       if(indiceEra===1&&rebelde.vida>0&&tiro.m.position.distanceTo(
           rebelde.p.grupo.position.clone().add(new THREE.Vector3(0,1.35,0)))<.95){
         rebelde.vida-=34;acertou=true;efeitoImpacto(tiro.m.position,0xff6b6b);
-        if(rebelde.vida<=0)moedas+=15;
+        if(rebelde.vida<=0){moedas+=15;contadores.rebeldes++;}
         atualizarStatus();break;
       }
     }
