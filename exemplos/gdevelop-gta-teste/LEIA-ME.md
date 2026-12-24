@@ -31,3 +31,9 @@ Teste ao lado do jogo atual, sem tocar nas versões publicadas.
 - Precisa de internet para carregar os modelos da fonte oficial.
 - O veredito de desempenho é o celular: se pesar, o próximo passo é
   reduzir objetos ou usar o starter menor "3D GTA".
+
+## Passe de arte (24/12/2026)
+Camada `arte.js`: céu em gradiente azul→dourado, névoa na cor do céu,
+luz quente com sombras, terreno verde, ruas de asfalto, prédios/casas em
+paleta pastel variada, veículos em cores vivas, árvores verdes, cones/
+barreiras vermelhos (perigo), vinheta suave e selo limpo na tela.
