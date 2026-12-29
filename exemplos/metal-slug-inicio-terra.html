@@ -1085,14 +1085,10 @@ function estadoProgresso(){
     vida,moedas,granadas,conquistas,explorados:[...explorados],
     era:indiceEra,modoJogo,missaoAtual,contadores,posicao:[7.5,0,11],config}; // posição sempre inicial
 }
-function aplicarProgresso(d){
-  if(!d||d.jogo!=='Oficina3D Metal Slug')throw new Error('arquivo inválido');
-  vida=d.vida??100;moedas=d.moedas??0;granadas=d.granadas??5;
-  conquistas=d.conquistas??0;explorados.clear();
-  (d.explorados||[]).forEach(x=>explorados.add(x));
-  // Versão 58: toda entrada começa no ponto inicial (praça de San
-  // Andreas), nunca onde parou. Conquistas/moedas/missão são mantidas;
-  // só a posição e o estado de voo/observador voltam ao início.
+// Versão 58: ponto inicial é a praça de San Andreas, ao lado da fonte.
+// Voltar para cá NÃO apaga progresso: conquistas, moedas, missão e
+// explorados ficam; só posição/voo/observador/era voltam ao início.
+function voltarPontoInicial(){
   heroi.grupo.position.set(7.5,0,11);
   heroi.grupo.rotation.set(0,0,0);heroi.grupo.scale.setScalar(1);
   heroi.grupo.visible=true;
@@ -1101,6 +1097,8 @@ function aplicarProgresso(d){
   temMochila=false;mochilaLargada=false;corpoMochilaLargada=null;combustivel=1000;
   mochilaParque.visible=true;anelMochila.visible=true;mochilaCostas.visible=false;
   capacete.visible=false;yaw=.6;pitch=.32;distancia=8.5;
+  const painelTerra=document.getElementById('painelTerra');
+  if(painelTerra)painelTerra.style.display='none';
   try{indiceEra=1;velocidadeTempo=1;corEraEspaco=0x050914;
     scene.background=new THREE.Color(corEraEspaco);
     noObservadorWebb=false;definirOlhandoWebb(false);
@@ -1108,6 +1106,14 @@ function aplicarProgresso(d){
     const selo=document.getElementById('eraAtual');
     if(selo){selo.textContent='🌀 PRESENTE · 2026';selo.style.display='none';}
   }catch(e){}
+  atualizarStatus();
+}
+function aplicarProgresso(d){
+  if(!d||d.jogo!=='Oficina3D Metal Slug')throw new Error('arquivo inválido');
+  vida=d.vida??100;moedas=d.moedas??0;granadas=d.granadas??5;
+  conquistas=d.conquistas??0;explorados.clear();
+  (d.explorados||[]).forEach(x=>explorados.add(x));
+  voltarPontoInicial();
   if(vida<=0)vida=100;
   if(d.config)Object.assign(config,d.config);
   if(d.modoJogo)modoJogo=d.modoJogo;
@@ -1137,6 +1143,11 @@ painelPause.innerHTML=`<div style="background:#10233f;color:#fff;border-radius:1
 <button id="btnImportar" style="width:100%;padding:12px;margin:4px 0;border-radius:12px;border:0;font-size:16px">⬆️ Importar backup JSON</button>
 <input id="arquivoBackup" type="file" accept=".json,application/json" style="display:none">
 <button id="btnContinuar" style="width:100%;padding:14px;margin:8px 0 0;border-radius:12px;border:0;font-size:18px;background:#37d67a;font-weight:bold">▶️ Continuar jogando</button>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button id="btnReiniciar" style="flex:1;padding:13px 8px;border-radius:12px;border:0;font-size:16px;background:#ffd93c;font-weight:bold">🔄 Reiniciar</button>
+<button id="btnSair" style="flex:1;padding:13px 8px;border-radius:12px;border:0;font-size:16px;background:#ff8a7a;font-weight:bold">🚪 Sair</button>
+</div>
+<p style="margin:8px 2px 0;font-size:13px;opacity:.85">Reiniciar volta à praça de San Andreas. Sair volta à escolha Missão/Mundo Livre. Nenhum dos dois apaga seu progresso salvo.</p>
 </div>`;
 document.body.appendChild(painelPause);
 const botaoPause=document.createElement('button');
@@ -1160,6 +1171,19 @@ function abrirPause(){
 botaoPause.onclick=abrirPause;
 document.getElementById('btnContinuar').onclick=()=>{
   painelPause.style.display='none';jogoPausado=false;salvarProgresso(false);};
+document.getElementById('btnReiniciar').onclick=()=>{
+  if(!confirm('🔄 Reiniciar e voltar à praça de San Andreas?\nSeu progresso salvo (conquistas, moedas e missão) NÃO será apagado.'))return;
+  salvarProgresso(false);voltarPontoInicial();
+  painelPause.style.display='none';jogoPausado=false;salvarProgresso(false);
+  placarCameraAte=Date.now()+4500;
+  const placar=document.getElementById('placar');
+  if(placar)placar.textContent='🔄 Você voltou ao ponto inicial: praça de San Andreas. Progresso mantido.';};
+document.getElementById('btnSair').onclick=()=>{
+  if(!confirm('🚪 Sair para a tela de escolha Missão/Mundo Livre?\nSeu progresso salvo NÃO será apagado e você recomeça na praça.'))return;
+  salvarProgresso(false);voltarPontoInicial();
+  painelPause.style.display='none';jogoPausado=false;jogoComecou=false;
+  salvarProgresso(false);
+  if(window.mostrarEscolhaModo)window.mostrarEscolhaModo();};
 document.getElementById('cfgMusica').oninput=e=>{config.volMusica=e.target.value/100;aplicarConfig();iniciarMusica();};
 document.getElementById('cfgEfeitos').oninput=e=>{config.volEfeitos=e.target.value/100;aplicarConfig();tocarSom('moeda',.8);};
 document.getElementById('cfgBotoes').oninput=e=>{config.escalaBotoes=e.target.value/100;aplicarConfig();};
@@ -2444,6 +2468,9 @@ addEventListener('pointercancel',()=>{
     document.getElementById('escolherLivre').onclick=()=>comecar('livre');
   }
   tela.addEventListener('pointerdown',terminar);
+  // Sair (pause) volta para esta mesma escolha, sem recarregar a página
+  window.mostrarEscolhaModo=function(){
+    escolhaMostrada=false;tela.style.display='flex';terminar();};
   (function passo(){
     if(jogoComecou)return;
     const fracao=Math.min(1,(performance.now()-inicio)/duracao);
